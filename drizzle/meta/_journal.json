@@ -8,6 +8,13 @@
       "when": 1797188964366,
       "tag": "0000_lucky_greymalkin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797190708685,
+      "tag": "0001_large_purifiers",
+      "breakpoints": true
     }
   ]
 }

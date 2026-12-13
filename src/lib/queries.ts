@@ -10,6 +10,7 @@ export async function getPosts(viewerId: string, where?: SQL, limit = 50) {
       id: posts.id,
       body: posts.body,
       imageUrl: posts.imageUrl,
+      videoUrl: posts.videoUrl,
       createdAt: posts.createdAt,
       author: { id: users.id, name: users.name, username: users.username, avatarUrl: users.avatarUrl },
       likeCount: sql<number>`(select count(*)::int from ${likes} where ${likes.postId} = ${posts.id})`,

@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pillow>=10
+numpy>=1.26
+imageio>=2.34
+imageio-ffmpeg>=0.5
+# GPU backend (not needed for PAN2_BACKEND=mock):
+#   pip install fastvideo
+#   pip install git+https://github.com/ifm-ai/pan2-guardrail

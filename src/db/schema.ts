@@ -54,6 +54,7 @@ export const posts = pgTable(
     authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
     imageUrl: text("image_url"),
+    videoUrl: text("video_url"),
     createdAt: createdAt(),
   },
   (t) => [index("posts_author_idx").on(t.authorId, t.createdAt)],
@@ -104,6 +105,32 @@ export const creations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("creations_universe_idx").on(t.universeId)],
+);
+
+export const simulationStatus = pgEnum("simulation_status", ["queued", "rendering", "done", "failed", "blocked"]);
+export const simulationMode = pgEnum("simulation_mode", ["pan2", "demo"]);
+
+/** A PAN 2 "what if": starting image + question -> simulated video. */
+export const simulations = pgTable(
+  "simulations",
+  {
+    id: id(),
+    universeId: uuid("universe_id").notNull().references(() => universes.id, { onDelete: "cascade" }),
+    ownerId: uuid("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    whatIf: text("what_if").notNull(),
+    imageUrl: text("image_url").notNull(),
+    caption: text("caption").notNull(), // PAN 2 structured JSON caption sent to the model
+    seconds: integer("seconds").notNull().default(10),
+    seed: integer("seed").notNull(),
+    mode: simulationMode("mode").notNull(),
+    status: simulationStatus("status").notNull().default("queued"),
+    jobId: text("job_id"),
+    videoUrl: text("video_url"),
+    error: text("error"),
+    createdAt: createdAt(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("simulations_universe_idx").on(t.universeId, t.createdAt)],
 );
 
 /* ---------- Marketplace ---------- */

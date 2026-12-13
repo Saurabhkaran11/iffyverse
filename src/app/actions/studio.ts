@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { creations, db, universes } from "@/db";
+import { creations, db, posts, simulations, universes } from "@/db";
 import { requireUser } from "@/lib/auth";
 
 export async function createUniverse(_: unknown, formData: FormData) {
@@ -35,4 +35,28 @@ export async function deleteCreation(id: string, universeId: string) {
   if (!u) return;
   await db.delete(creations).where(and(eq(creations.id, id), eq(creations.universeId, universeId)));
   revalidatePath(`/studio/${universeId}`);
+}
+
+export async function deleteSimulation(id: string, universeId: string) {
+  const user = await requireUser();
+  await db.delete(simulations).where(and(eq(simulations.id, id), eq(simulations.ownerId, user.id)));
+  revalidatePath(`/studio/${universeId}`);
+}
+
+/** Posts a finished simulation to the community feed. */
+export async function shareSimulation(id: string) {
+  const user = await requireUser();
+  const [sim] = await db
+    .select()
+    .from(simulations)
+    .where(and(eq(simulations.id, id), eq(simulations.ownerId, user.id)));
+  if (!sim || sim.status !== "done") return { error: "Only finished simulations can be shared." };
+  await db.insert(posts).values({
+    authorId: user.id,
+    body: `What if ${sim.whatIf.replace(/^what if\s*/i, "")}\n\nSimulated with PAN 2 in iffyverse Studio.`,
+    imageUrl: sim.videoUrl ? null : sim.imageUrl,
+    videoUrl: sim.videoUrl,
+  });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

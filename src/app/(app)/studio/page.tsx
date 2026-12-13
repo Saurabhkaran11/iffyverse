@@ -25,7 +25,7 @@ export default async function StudioPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader title="AI Studio" subtitle="Build your own universes with stories, characters, worlds and ideas written by AI." />
+      <PageHeader title="AI Studio" subtitle="Build universes, simulate what-ifs with the PAN 2 world model, and write stories with AI." />
       {!aiEnabled() && (
         <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
           AI generation isn&apos;t switched on for this site yet (no <code>ANTHROPIC_API_KEY</code>). You can still create universes now.

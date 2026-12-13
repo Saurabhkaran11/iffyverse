@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
-import { creations, db, universes } from "@/db";
+import { creations, db, simulations, universes } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { aiEnabled } from "@/lib/ai";
 import { deleteCreation, deleteUniverse } from "@/app/actions/studio";
 import { Generator } from "@/components/generator";
+import { Simulator } from "@/components/simulator";
+import { pan2Enabled } from "@/lib/pan2";
+import { refreshSimulation, toClient } from "@/lib/simulations";
 import { Markdown } from "@/components/markdown";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { Badge } from "@/components/ui";
@@ -27,6 +30,13 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
     .from(creations)
     .where(eq(creations.universeId, id))
     .orderBy(desc(creations.createdAt));
+  const simRows = await db
+    .select()
+    .from(simulations)
+    .where(eq(simulations.universeId, id))
+    .orderBy(desc(simulations.createdAt))
+    .limit(30);
+  const sims = await Promise.all(simRows.map(refreshSimulation));
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -45,7 +55,12 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
         </div>
       </div>
 
-      <Generator universeId={universe.id} enabled={aiEnabled()} />
+      <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} />
+
+      <div>
+        <h2 className="mb-2 text-lg font-semibold">Story writer</h2>
+        <Generator universeId={universe.id} enabled={aiEnabled()} />
+      </div>
 
       <section className="space-y-4">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Canon ({items.length})</h2>

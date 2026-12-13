@@ -40,3 +40,8 @@ body {
 @utility label {
   @apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300;
 }
+
+@keyframes slowzoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.12); }
+}

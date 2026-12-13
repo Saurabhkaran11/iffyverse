@@ -39,6 +39,9 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
             )}
           </div>
           <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{post.body}</p>
+          {post.videoUrl && (
+            <video src={post.videoUrl} controls playsInline loop muted className="mt-3 max-h-96 w-full rounded-xl border border-zinc-200 bg-black dark:border-zinc-800" />
+          )}
           {post.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={post.imageUrl} alt="" className="mt-3 max-h-96 w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800" />

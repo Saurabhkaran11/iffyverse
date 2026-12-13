@@ -5,7 +5,7 @@ One app for your people, ideas, deals and work. iffyverse combines four products
 | Module | What you can do |
 |---|---|
 | **Community** | Post updates (text and images), follow people, like and comment, search members, public profiles |
-| **AI Studio** | Create fictional "universes" and have Claude write stories, characters, places, idea lists and poems that stay consistent with what's already in that universe. Output streams live and is saved automatically |
+| **AI Studio** | Create "universes", then run the **What-if Simulator**: upload a starting image, ask "what if…", and IFM's [PAN 2](https://ifm.ai/pan/) world model simulates what happens next as a 5–20 second video. Claude turns your question into PAN 2's structured caption, and you can share results to the feed or post them on X. A story writer has Claude write stories, characters, places, ideas and poems that stay consistent with the universe |
 | **Marketplace** | List items or services with price, category and photo, search and filter, mark as sold, message sellers |
 | **Messages** | One-to-one chats with unread badges, linked to the listing they're about |
 | **Workspace** | Projects with a drag-and-drop task board (to do / in progress / done), assignees, due dates, shared notes and team members |
@@ -18,7 +18,9 @@ It runs in any browser and is **installable as an app** (PWA) on iPhone, Android
 - Tailwind CSS 4
 - PostgreSQL via [Drizzle ORM](https://orm.drizzle.team)
 - Auth: email/password (bcrypt, signed HTTP-only JWT cookie) and optional Google sign-in ([Arctic](https://arcticjs.dev))
-- AI: [Claude](https://www.anthropic.com) via the official `@anthropic-ai/sdk` (model `claude-opus-5-5`, streaming, with server-side refusal fallback)
+- AI: [Claude](https://www.anthropic.com) via the official `@anthropic-ai/sdk` (model `claude-opus-5-5`, streaming and structured outputs, with server-side refusal fallback)
+- World model: IFM [PAN 2 / FastPAN2](https://ifm.ai/pan/) (open weights), run by the GPU worker in [`pan-worker/`](pan-worker/README.md)
+- File storage: [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) in production, local disk otherwise
 
 ## Run it locally
 
@@ -39,20 +41,49 @@ Demo accounts from `npm run seed`: `maya`, `leo`, `zara`, all with password `dem
 
 ### Environment variables
 
-| Variable | Required | Notes |
+Copy `.env.example` to `.env` and fill it in. Only the first two are required: every optional key turns on one feature, and the app tells you in the UI when a feature is off.
+
+| Variable | Required | What it turns on |
 |---|---|---|
-| `DATABASE_URL` | yes | Postgres connection string |
-| `AUTH_SECRET` | yes | Long random string for signing sessions: `openssl rand -base64 32` |
-| `APP_URL` | yes in production | Public URL, e.g. `https://iffyverse.vercel.app` (used for Google redirects) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Turns on "Continue with Google". Redirect URI: `${APP_URL}/api/auth/google/callback` |
-| `ANTHROPIC_API_KEY` | no | Turns on AI Studio generation. Without it, the rest of the app works and Studio shows a notice |
-| `AI_HOURLY_LIMIT` | no | Max AI generations per user per hour (default 20) |
+| `DATABASE_URL` | **yes** | Postgres connection string |
+| `AUTH_SECRET` | **yes** | Signs login sessions. Generate: `openssl rand -base64 32` |
+| `APP_URL` | in production | Public URL, e.g. `https://iffyverse.vercel.app` (used for Google redirects) |
+| `ANTHROPIC_API_KEY` | recommended | Claude: the story writer, and turning "what if" questions into PAN 2 captions. Without it, the simulator uses a basic template caption |
+| `PAN2_API_URL` / `PAN2_API_TOKEN` | for real videos | Your PAN 2 worker's URL and shared secret. Without them the simulator runs in **demo mode** (plans the simulation, no video) |
+| `BLOB_READ_WRITE_TOKEN` | on Vercel | Stores uploaded images and videos. Without it files go to local disk (`UPLOAD_DIR`, default `.data/uploads`), which is fine locally and on Docker but not on Vercel |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | "Continue with Google" |
+| `AI_HOURLY_LIMIT` / `SIM_HOURLY_LIMIT` | no | Per-user hourly caps for story generations (default 20) and simulations (default 10) |
+
+### Getting each key
+
+**`ANTHROPIC_API_KEY`** (Claude)
+1. Sign in at [console.anthropic.com](https://console.anthropic.com) and add billing credit.
+2. Go to *Settings → API Keys → Create Key* and copy it (it starts with `sk-ant-`).
+3. Put it in `.env` as `ANTHROPIC_API_KEY=...`.
+
+**`PAN2_API_URL` / `PAN2_API_TOKEN`** (PAN 2 world model)
+PAN 2 has no hosted API. It's open-weight, so you run it yourself with the worker in [`pan-worker/`](pan-worker/README.md):
+1. **Try it without a GPU first:** start the worker with the mock backend (instructions in `pan-worker/README.md`), then set `PAN2_API_URL=http://localhost:8000` and `PAN2_API_TOKEN=` to whatever token you started it with. The full flow works, with a placeholder video.
+2. **Real model:** on a Blackwell GPU machine (B200, GB200 or B300; hackathon organizers may provide one), install the worker with `fastvideo`, generate a token with `openssl rand -hex 24`, and start it. The first start downloads `IFM/FastPAN2` from Hugging Face.
+3. Expose the worker over HTTPS (a reverse proxy, or a tunnel such as Cloudflare Tunnel or ngrok), then set `PAN2_API_URL` to that address and `PAN2_API_TOKEN` to the same token.
+4. If your hackathon gives you a hosted FastPAN2 endpoint instead, it needs a small adapter to the worker API in `pan-worker/README.md`; the app only depends on that API.
+
+**`BLOB_READ_WRITE_TOKEN`** (Vercel Blob)
+In your Vercel project, go to *Storage → Create → Blob* and connect it to the project. Vercel adds the variable automatically.
+
+**`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`**
+In [Google Cloud Console](https://console.cloud.google.com) → *APIs & Services → Credentials → Create credentials → OAuth client ID* (type: Web application). Add `http://localhost:3000/api/auth/google/callback` and `https://YOUR-DOMAIN/api/auth/google/callback` as authorized redirect URIs, and copy the client ID and secret.
+
+**`DATABASE_URL`**
+Locally: `postgres://localhost:5432/iffyverse` after `createdb iffyverse`. Hosted: copy the connection string from Neon, Supabase or Vercel Storage.
+
+Never commit `.env`. It's in `.gitignore`. On Vercel, add the same variables under *Project → Settings → Environment Variables*.
 
 ## Deploy to Vercel
 
 1. **Database:** create a Postgres database. In Vercel, go to *Storage → Create → Neon Postgres*; or use Neon, Supabase or any other host. Copy its connection string.
 2. **Import the repo:** in Vercel, choose *Add New → Project* and import `Saurabhkaran11/iffyverse`. Private repos work once you grant Vercel access.
-3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), and optionally the Google and Anthropic keys.
+3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), connect a Blob store (adds `BLOB_READ_WRITE_TOKEN`), and optionally `ANTHROPIC_API_KEY`, `PAN2_API_URL` / `PAN2_API_TOKEN` and the Google keys.
 4. **Deploy.** The `vercel-build` script runs database migrations automatically before building.
 5. **Google sign-in (optional):** in Google Cloud Console → *APIs & Services → Credentials*, create an OAuth client (Web), and add `https://YOUR-DOMAIN/api/auth/google/callback` as an authorized redirect URI.
 

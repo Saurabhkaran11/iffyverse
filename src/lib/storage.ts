@@ -8,7 +8,7 @@ import path from "path";
  * - Production: Vercel Blob (set BLOB_READ_WRITE_TOKEN).
  * - Local / self-hosted: files under UPLOAD_DIR (default ./.data/uploads), served by /api/files/[name].
  */
-export const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR ?? ".data/uploads");
+export const UPLOAD_DIR = path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR ?? ".data/uploads");
 
 const EXT: Record<string, string> = {
   "image/png": "png",
@@ -29,7 +29,7 @@ export async function saveFile(data: Buffer | ArrayBuffer, contentType: string, 
     return blob.url;
   }
   await mkdir(UPLOAD_DIR, { recursive: true });
-  await writeFile(path.join(UPLOAD_DIR, name), buf);
+  await writeFile(path.join(/* turbopackIgnore: true */ UPLOAD_DIR, name), buf);
   return `/api/files/${name}`;
 }
 
@@ -40,7 +40,7 @@ export async function readStoredFile(url: string): Promise<{ data: Buffer; conte
     const name = path.basename(url);
     const ext = name.split(".").pop()!;
     const contentType = Object.entries(EXT).find(([, e]) => e === ext)?.[0] ?? "application/octet-stream";
-    return { data: await readFile(path.join(UPLOAD_DIR, name)), contentType };
+    return { data: await readFile(path.join(/* turbopackIgnore: true */ UPLOAD_DIR, name)), contentType };
   }
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not read ${url}`);

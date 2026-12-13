@@ -83,7 +83,8 @@ export async function POST(req: Request) {
     jobId = await submitPan2Job({ caption: captionJson, image, imageType, seconds, seed });
   } catch (err) {
     console.error("submitPan2Job", err);
-    return fail("The PAN 2 simulator is unavailable right now. Please try again shortly.", 503);
+    const detail = err instanceof Error ? err.message : "";
+    return fail(`The PAN 2 simulator couldn't start this job. ${detail}`.trim(), 503);
   }
   const [row] = await db
     .insert(simulations)

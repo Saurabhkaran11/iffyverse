@@ -10,7 +10,7 @@ const TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", web
 export async function GET(req: Request, { params }: { params: Promise<{ name: string }> }) {
   const { name } = await params;
   if (!/^[a-z]+-[0-9a-f-]{36}\.(png|jpg|webp|mp4)$/.test(name)) return new Response("Not found", { status: 404 });
-  const file = path.join(UPLOAD_DIR, name);
+  const file = path.join(/* turbopackIgnore: true */ UPLOAD_DIR, name);
   let size: number;
   try {
     size = (await stat(file)).size;

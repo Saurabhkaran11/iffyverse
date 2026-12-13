@@ -19,7 +19,7 @@ It runs in any browser and is **installable as an app** (PWA) on iPhone, Android
 - PostgreSQL via [Drizzle ORM](https://orm.drizzle.team)
 - Auth: email/password (bcrypt, signed HTTP-only JWT cookie) and optional Google sign-in ([Arctic](https://arcticjs.dev))
 - AI: [Claude](https://www.anthropic.com) via the official `@anthropic-ai/sdk` (model `claude-opus-5-5`, streaming and structured outputs, with server-side refusal fallback)
-- World model: IFM [PAN 2 / FastPAN2](https://ifm.ai/pan/) (open weights), run by the GPU worker in [`pan-worker/`](pan-worker/README.md)
+- World model: IFM [PAN 2 / FastPAN2](https://ifm.ai/pan/), hosted on [Reactor](https://reactor.inc) or self-hosted with the GPU worker in [`pan-worker/`](pan-worker/README.md)
 - File storage: [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) in production, local disk otherwise
 
 ## Run it locally
@@ -49,7 +49,9 @@ Copy `.env.example` to `.env` and fill it in. Only the first two are required: e
 | `AUTH_SECRET` | **yes** | Signs login sessions. Generate: `openssl rand -base64 32` |
 | `APP_URL` | in production | Public URL, e.g. `https://iffyverse.vercel.app` (used for Google redirects) |
 | `ANTHROPIC_API_KEY` | recommended | Claude: the story writer, and turning "what if" questions into PAN 2 captions. Without it, the simulator uses a basic template caption |
-| `PAN2_API_URL` / `PAN2_API_TOKEN` | for real videos | Your PAN 2 worker's URL and shared secret. Without them the simulator runs in **demo mode** (plans the simulation, no video) |
+| `REACTOR_API_KEY` / `REACTOR_MODEL` | for real videos | Hosted PAN 2 / FastPAN2 on [Reactor](https://reactor.inc), IFM's model-serving partner. Without these (or a worker below) the simulator runs in **demo mode** (plans the simulation, no video) |
+| `REACTOR_PROMPT_FIELD` / `REACTOR_IMAGE_FIELD` / `REACTOR_SECONDS_FIELD` / `REACTOR_SEED_FIELD` / `REACTOR_EXTRA_INPUT` | no | Input field names for the model on Reactor (defaults `prompt`, `image`, `seconds`; seed not sent unless named; extra fixed inputs as JSON) |
+| `PAN2_API_URL` / `PAN2_API_TOKEN` | alternative | Your own PAN 2 GPU worker (`pan-worker/`). Used only when `REACTOR_API_KEY` is not set |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Stores uploaded images and videos. Without it files go to local disk (`UPLOAD_DIR`, default `.data/uploads`), which is fine locally and on Docker but not on Vercel |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | "Continue with Google" |
 | `AI_HOURLY_LIMIT` / `SIM_HOURLY_LIMIT` | no | Per-user hourly caps for story generations (default 20) and simulations (default 10) |
@@ -61,8 +63,16 @@ Copy `.env.example` to `.env` and fill it in. Only the first two are required: e
 2. Go to *Settings → API Keys → Create Key* and copy it (it starts with `sk-ant-`).
 3. Put it in `.env` as `ANTHROPIC_API_KEY=...`.
 
-**`PAN2_API_URL` / `PAN2_API_TOKEN`** (PAN 2 world model)
-PAN 2 has no hosted API. It's open-weight, so you run it yourself with the worker in [`pan-worker/`](pan-worker/README.md):
+**`REACTOR_API_KEY` / `REACTOR_MODEL`** (hosted PAN 2, recommended)
+1. Get a Reactor API key (it starts with `rk_`). Hackathon participants get free Reactor credits for PAN 2 and FastPAN2 from the organizers; otherwise sign up at [reactor.inc](https://reactor.inc).
+2. Get the exact model name for FastPAN2 (or PAN 2) on Reactor. It isn't in Reactor's public catalog, so ask the organizers or Reactor.
+3. Put both in `.env` and restart the app. The Studio badge changes to "PAN 2 connected".
+4. Run one simulation. If Reactor rejects the input, the error is shown in the app. Adjust `REACTOR_IMAGE_FIELD` / `REACTOR_PROMPT_FIELD` / `REACTOR_SECONDS_FIELD` to the field names in the model's schema and try again.
+
+How it works: the app uploads the starting image (`POST /files`, then a `PUT` to the signed URL), starts a clip generation (`POST /generations` with `{model, input}`), polls `GET /generations/{id}` while the page shows progress, then downloads `output.mp4` and stores it. The key never leaves the server.
+
+**`PAN2_API_URL` / `PAN2_API_TOKEN`** (self-hosted PAN 2, alternative)
+PAN 2 is also open-weight, so you can run it yourself with the worker in [`pan-worker/`](pan-worker/README.md):
 1. **Try it without a GPU first:** start the worker with the mock backend (instructions in `pan-worker/README.md`), then set `PAN2_API_URL=http://localhost:8000` and `PAN2_API_TOKEN=` to whatever token you started it with. The full flow works, with a placeholder video.
 2. **Real model:** on a Blackwell GPU machine (B200, GB200 or B300; hackathon organizers may provide one), install the worker with `fastvideo`, generate a token with `openssl rand -hex 24`, and start it. The first start downloads `IFM/FastPAN2` from Hugging Face.
 3. Expose the worker over HTTPS (a reverse proxy, or a tunnel such as Cloudflare Tunnel or ngrok), then set `PAN2_API_URL` to that address and `PAN2_API_TOKEN` to the same token.
@@ -83,7 +93,7 @@ Never commit `.env`. It's in `.gitignore`. On Vercel, add the same variables und
 
 1. **Database:** create a Postgres database. In Vercel, go to *Storage → Create → Neon Postgres*; or use Neon, Supabase or any other host. Copy its connection string.
 2. **Import the repo:** in Vercel, choose *Add New → Project* and import `Saurabhkaran11/iffyverse`. Private repos work once you grant Vercel access.
-3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), connect a Blob store (adds `BLOB_READ_WRITE_TOKEN`), and optionally `ANTHROPIC_API_KEY`, `PAN2_API_URL` / `PAN2_API_TOKEN` and the Google keys.
+3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), connect a Blob store (adds `BLOB_READ_WRITE_TOKEN`), and optionally `ANTHROPIC_API_KEY`, `REACTOR_API_KEY` / `REACTOR_MODEL` and the Google keys.
 4. **Deploy.** The `vercel-build` script runs database migrations automatically before building.
 5. **Google sign-in (optional):** in Google Cloud Console → *APIs & Services → Credentials*, create an OAuth client (Web), and add `https://YOUR-DOMAIN/api/auth/google/callback` as an authorized redirect URI.
 

@@ -144,7 +144,7 @@ export function Simulator({
 
         {!pan2Connected && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            No PAN 2 worker is connected (<code>PAN2_API_URL</code>), so you&apos;ll see the planned simulation and a preview of your image instead of a generated video.
+            PAN 2 isn&apos;t connected yet (set <code>REACTOR_API_KEY</code> and <code>REACTOR_MODEL</code>, or <code>PAN2_API_URL</code>), so you&apos;ll see the planned simulation and a preview of your image instead of a generated video.
           </p>
         )}
         <FormError message={error} />

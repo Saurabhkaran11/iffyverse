@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db, listings, users } from "@/db";
+import { and, eq } from "drizzle-orm";
+import { db, listingFavorites, listings, users } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { deleteListing, sendMessage, setListingStatus } from "@/app/actions/market";
+import { deleteListing, sendMessage, setListingStatus, toggleFavorite } from "@/app/actions/market";
 import { ReportButton } from "@/components/safety";
 import { Avatar, Badge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -29,6 +29,12 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
   if (!row) notFound();
   const { listing, seller } = row;
   const isMine = seller.id === user.id;
+  const fav = (
+    await db
+      .select({ x: listingFavorites.userId })
+      .from(listingFavorites)
+      .where(and(eq(listingFavorites.userId, user.id), eq(listingFavorites.listingId, listing.id)))
+  ).length > 0;
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -65,6 +71,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
 
           {isMine ? (
             <div className="flex flex-wrap gap-2">
+              <Link href={`/market/${listing.id}/edit`} className="btn-secondary">Edit</Link>
               <form action={setListingStatus.bind(null, listing.id, listing.status === "sold" ? "active" : "sold")}>
                 <SubmitButton className="btn-secondary">{listing.status === "sold" ? "Mark as available" : "Mark as sold"}</SubmitButton>
               </form>
@@ -82,7 +89,14 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
               </div>
             </form>
           ) : null}
-          {!isMine && <ReportButton type="listing" id={listing.id} />}
+          {!isMine && (
+            <div className="flex items-center gap-4">
+              <form action={toggleFavorite.bind(null, listing.id)}>
+                <button className="btn-secondary" aria-pressed={fav}>{fav ? "♥ Saved" : "♡ Save"}</button>
+              </form>
+              <ReportButton type="listing" id={listing.id} />
+            </div>
+          )}
         </div>
       </div>
     </div>

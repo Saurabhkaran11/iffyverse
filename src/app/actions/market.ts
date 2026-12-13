@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, listings, messages, users } from "@/db";
+import { db, listingFavorites, listings, messages, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { LISTING_CATEGORIES } from "@/lib/utils";
 import { isBlockedEither, isUuid, notify, overLimit, track } from "@/lib/safety";
@@ -65,4 +65,31 @@ export async function sendMessage(recipientUsername: string, listingId: string |
   track("message_sent", user.id, { via: "listing" });
   revalidatePath("/messages", "layout");
   if (listingId) redirect(`/messages/${recipientUsername}`);
+}
+
+export async function updateListing(id: string, _: unknown, formData: FormData) {
+  const user = await requireUser();
+  if (!isUuid(id)) return { error: "Listing not found." };
+  const parsed = listingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { price, ...rest } = parsed.data;
+  const updated = await db
+    .update(listings)
+    .set({ ...rest, priceCents: Math.round(price * 100) })
+    .where(and(eq(listings.id, id), eq(listings.sellerId, user.id)))
+    .returning({ id: listings.id });
+  if (!updated.length) return { error: "You can only edit your own listings." };
+  revalidatePath("/market", "layout");
+  redirect(`/market/${id}`);
+}
+
+export async function toggleFavorite(listingId: string) {
+  const user = await requireUser();
+  if (!isUuid(listingId)) return;
+  const removed = await db
+    .delete(listingFavorites)
+    .where(and(eq(listingFavorites.userId, user.id), eq(listingFavorites.listingId, listingId)))
+    .returning();
+  if (!removed.length) await db.insert(listingFavorites).values({ userId: user.id, listingId }).onConflictDoNothing();
+  revalidatePath("/market", "layout");
 }

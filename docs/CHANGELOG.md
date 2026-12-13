@@ -1,5 +1,36 @@
 # Implementation changelog
 
+## 2026-12-13 — second pass: moderation, richer chat, feed/market/work features
+
+### Moderation
+- `/admin/reports` moderation queue (only usernames listed in `ADMIN_USERNAMES`; everyone else gets 404): Dismiss, Remove content (closes every report on that item), Suspend author (signs them out everywhere; sign-in refused), Lift suspension. Every action writes an audit log line.
+
+### Messaging
+- "… is typing" indicator (heartbeat at most every 3 s, shown for 6 s; never across a block).
+- Online / Last seen above the chat. Reciprocal privacy setting in Settings → Online status.
+- Photo messages: resized in the browser to ≤1600 px JPEG (strips location metadata), server accepts JPEG/PNG/WebP ≤4 MB only.
+
+### Feed, Market, Work
+- Feed: "Older posts" paging (20 per page), edit your own posts (marked "edited"), private Saved posts page.
+- Market: sort by newest/price, edit your own listing, ♥ Save listings + Saved filter.
+- Work: adding a member now sends an invitation; they Accept/Decline on /work; owners see pending invites and can cancel.
+
+### Fixes
+- Sign-in lockout counted the account and network-address rows together (locked after 5 failures, and could lock a shared network). Now 10 per account and 50 per network address, counted separately.
+
+### Tests
+- `npm run test:multiuser`: now 44 checks (typing, presence privacy, photo validation, invitations, listing edit access, saved privacy, moderation access, suspension, sign-in lockout). Start the server with `ADMIN_USERNAMES=iffytestmod` for the moderation checks.
+- Browser-checked locally: accept invitation, edit + save a post, sorting, live typing indicator and live photo message.
+
+### Database migration 0004 (additive only)
+- New tables `saved_posts`, `listing_favorites`, `typing`, `project_invites`; new columns `users.suspended_at/last_seen_at/show_presence`, `posts.edited_at`, `messages.image_url`; enum value `project_invite`.
+
+### Still not done
+1. Password reset, email verification, notification emails — need an email provider key and sending domain.
+2. Error monitoring — needs a Sentry DSN.
+3. Group chats; replies on posts; push-based (instant) delivery — needs a realtime provider for best results.
+4. Playwright browser suite in CI; nonce-based CSP.
+
 ## 2026-12-13 — launch hardening pass
 
 ### Studio

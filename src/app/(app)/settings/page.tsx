@@ -1,10 +1,12 @@
 import { requireUser } from "@/lib/auth";
-import { deleteAccount } from "@/app/actions/social";
+import { deleteAccount, setShowPresence } from "@/app/actions/social";
 import { logout, logoutEverywhere } from "@/app/actions/auth";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { InstallButton } from "@/components/pwa";
 import { ConfirmSubmit } from "@/components/confirm-submit";
+import { isAdmin } from "@/lib/admin";
+import Link from "next/link";
 
 export const metadata = { title: "Settings" };
 
@@ -13,11 +15,28 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Settings" subtitle={`Signed in as ${user.email}`} />
+      {isAdmin(user) && (
+        <Link href="/admin/reports" className="card flex items-center justify-between hover:border-brand-500">
+          <span className="font-semibold">Moderation queue</span>
+          <span className="text-sm text-brand-600">Open →</span>
+        </Link>
+      )}
       <ProfileForm user={user} />
       <div className="card space-y-3">
         <h2 className="font-semibold">Install the app</h2>
         <p className="text-sm text-zinc-500">Add iffyverse to your home screen or desktop for a full-screen, app-like experience.</p>
         <InstallButton />
+      </div>
+      <div className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Online status</h2>
+          <p className="text-sm text-zinc-500">
+            {user.showPresence ? "People you chat with can see when you're online or last seen." : "Hidden. You also won't see other people's status."}
+          </p>
+        </div>
+        <form action={setShowPresence.bind(null, !user.showPresence)}>
+          <button className="btn-secondary">{user.showPresence ? "Hide my status" : "Show my status"}</button>
+        </form>
       </div>
       <div className="card space-y-3">
         <div>

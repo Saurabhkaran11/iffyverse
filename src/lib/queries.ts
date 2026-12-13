@@ -1,10 +1,14 @@
 import "server-only";
-import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
-import { comments, db, follows, likes, posts, users } from "@/db";
+import { and, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { comments, db, follows, likes, posts, savedPosts, users } from "@/db";
 
 export type FeedPost = Awaited<ReturnType<typeof getPosts>>[number];
 
-export async function getPosts(viewerId: string, where?: SQL, limit = 50) {
+export const PAGE_SIZE = 20;
+
+/** Posts newest first. Pass `before` (ISO time of the last post shown) for the next page. */
+export async function getPosts(viewerId: string, where?: SQL, limit = PAGE_SIZE, before?: string) {
+  const beforeDate = before && !Number.isNaN(Date.parse(before)) ? new Date(before) : null;
   const rows = await db
     .select({
       id: posts.id,
@@ -12,13 +16,15 @@ export async function getPosts(viewerId: string, where?: SQL, limit = 50) {
       imageUrl: posts.imageUrl,
       videoUrl: posts.videoUrl,
       createdAt: posts.createdAt,
+      editedAt: posts.editedAt,
       author: { id: users.id, name: users.name, username: users.username, avatarUrl: users.avatarUrl },
       likeCount: sql<number>`(select count(*)::int from ${likes} where ${likes.postId} = ${posts.id})`,
       liked: sql<boolean>`exists(select 1 from ${likes} where ${likes.postId} = ${posts.id} and ${likes.userId} = ${viewerId})`,
+      saved: sql<boolean>`exists(select 1 from ${savedPosts} where ${savedPosts.postId} = ${posts.id} and ${savedPosts.userId} = ${viewerId})`,
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
-    .where(where)
+    .where(and(where, beforeDate ? lt(posts.createdAt, beforeDate) : undefined))
     .orderBy(desc(posts.createdAt))
     .limit(limit);
 

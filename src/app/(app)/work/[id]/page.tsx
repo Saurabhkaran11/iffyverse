@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { db, notes, tasks, users } from "@/db";
+import { db, notes, projectInvites, tasks, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getProjectAccess } from "@/lib/work";
-import { addTask, deleteProject, removeMember } from "@/app/actions/work";
+import { addTask, cancelInvite, deleteProject, removeMember } from "@/app/actions/work";
 import { AddMemberForm, Board, Notes } from "@/components/work-forms";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { SubmitButton } from "@/components/submit-button";
@@ -19,6 +19,13 @@ export default async function ProjectPage({ params }: PageProps<"/work/[id]">) {
   if (!access) notFound();
   const { project, memberIds, isOwner } = access;
 
+  const pending = isOwner
+    ? await db
+        .select({ id: users.id, username: users.username })
+        .from(projectInvites)
+        .innerJoin(users, eq(users.id, projectInvites.userId))
+        .where(eq(projectInvites.projectId, project.id))
+    : [];
   const [members, taskRows, noteRows] = await Promise.all([
     db.select({ id: users.id, name: users.name, username: users.username, avatarUrl: users.avatarUrl }).from(users).where(inArray(users.id, memberIds)),
     db.select().from(tasks).where(eq(tasks.projectId, id)).orderBy(asc(tasks.createdAt)),
@@ -81,6 +88,17 @@ export default async function ProjectPage({ params }: PageProps<"/work/[id]">) {
               )}
             </div>
           ))}
+          {isOwner && pending.length > 0 && (
+            <div className="space-y-1 text-sm">
+              <p className="text-xs font-medium text-zinc-500">Invited (waiting for them to accept)</p>
+              {pending.map((p) => (
+                <div key={p.id} className="flex items-center justify-between">
+                  <span>@{p.username}</span>
+                  <form action={cancelInvite.bind(null, project.id, p.id)}><button className="btn-ghost text-xs">Cancel</button></form>
+                </div>
+              ))}
+            </div>
+          )}
           {isOwner && <AddMemberForm projectId={project.id} />}
         </div>
       </section>

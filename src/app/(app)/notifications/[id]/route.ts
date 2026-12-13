@@ -18,6 +18,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!n) return NextResponse.redirect(new URL("/notifications", req.url));
   const [actor] = await db.select({ username: users.username }).from(users).where(eq(users.id, n.actorId));
   const to =
-    n.type === "message" ? `/messages/${actor.username}` : n.type === "project_member" ? `/work/${n.entityId}` : n.type === "follow" ? `/u/${actor.username}` : `/u/${user.username}`;
+    n.type === "message" ? `/messages/${actor.username}` : n.type === "project_member" ? `/work/${n.entityId}` : n.type === "project_invite" ? "/work" : n.type === "follow" ? `/u/${actor.username}` : `/u/${user.username}`;
   return NextResponse.redirect(new URL(to, req.url));
 }

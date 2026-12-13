@@ -23,10 +23,11 @@ export function AddMemberForm({ projectId }: { projectId: string }) {
   return (
     <form action={action} className="space-y-2">
       <div className="flex gap-2">
-        <input name="username" className="input" placeholder="@username" required aria-label="Username to add" />
-        <button className="btn-secondary" disabled={pending}>Add</button>
+        <input name="username" className="input" placeholder="@username" required aria-label="Username to invite" />
+        <button className="btn-secondary" disabled={pending}>{pending ? "Inviting…" : "Invite"}</button>
       </div>
       <FormError message={state?.error} />
+      {state && "ok" in state && state.ok && <p className="text-xs text-emerald-600" role="status">{state.ok}</p>}
     </form>
   );
 }

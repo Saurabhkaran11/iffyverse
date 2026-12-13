@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getPosts, homeFeedFilter } from "@/lib/queries";
+import { PAGE_SIZE, getPosts, homeFeedFilter } from "@/lib/queries";
 import { PostComposer } from "@/components/post-composer";
 import { PostCard } from "@/components/post-card";
 import Link from "next/link";
@@ -7,13 +7,19 @@ import { EmptyState, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Feed" };
 
-export default async function FeedPage() {
+export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   const user = await requireUser();
-  const feed = await getPosts(user.id, homeFeedFilter(user.id));
+  const { before } = await searchParams;
+  const cursor = typeof before === "string" ? before : undefined;
+  const feed = await getPosts(user.id, homeFeedFilter(user.id), PAGE_SIZE, cursor);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title="Your feed" subtitle="Posts from you and the people you follow." />
-      {(feed.length < 3 || !user.bio) && (
+      <PageHeader
+        title="Your feed"
+        subtitle="Posts from you and the people you follow."
+        action={<Link href="/saved" className="btn-secondary text-sm">Saved</Link>}
+      />
+      {!cursor && (feed.length < 3 || !user.bio) && (
         <section aria-labelledby="getting-started" className="card space-y-3 border-brand-200 bg-brand-50/50 dark:border-brand-700/40 dark:bg-brand-700/10">
           <h2 id="getting-started" className="font-semibold">Get started</h2>
           <ol className="grid gap-2 text-sm sm:grid-cols-3">
@@ -23,7 +29,11 @@ export default async function FeedPage() {
           </ol>
         </section>
       )}
-      <PostComposer user={user} />
+      {cursor ? (
+        <Link href="/feed" className="block text-center text-sm text-brand-600 hover:underline">↑ Back to newest</Link>
+      ) : (
+        <PostComposer user={user} />
+      )}
       {feed.length === 0 ? (
         <EmptyState
           title="Your feed is quiet"
@@ -33,6 +43,11 @@ export default async function FeedPage() {
         />
       ) : (
         feed.map((p) => <PostCard key={p.id} post={p} viewerId={user.id} />)
+      )}
+      {feed.length === PAGE_SIZE && (
+        <Link href={`/feed?before=${encodeURIComponent(feed.at(-1)!.createdAt.toISOString())}`} className="btn-secondary w-full justify-center">
+          Older posts
+        </Link>
       )}
     </div>
   );

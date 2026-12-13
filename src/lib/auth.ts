@@ -43,6 +43,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     const [user] = await db.select().from(users).where(eq(users.id, payload.sub)).limit(1);
     // "Log out everywhere" bumps session_version, which invalidates every older token.
     if (!user || (typeof payload.sv === "number" ? payload.sv : 0) !== user.sessionVersion) return null;
+    if (user.suspendedAt) return null; // suspended by a moderator
     return user;
   } catch {
     return null;

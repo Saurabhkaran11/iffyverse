@@ -10,7 +10,8 @@ import { createSession, destroySession, requireUser } from "@/lib/auth";
 import { track } from "@/lib/safety";
 
 const LOCK_WINDOW_MS = 15 * 60_000;
-const MAX_FAILURES = 10;
+const MAX_FAILURES = 10; // per account
+const MAX_IP_FAILURES = 50; // per network address (higher: offices and phone carriers share addresses)
 
 async function clientIp() {
   const h = await headers();
@@ -67,12 +68,14 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   const { email, password } = parsed.data;
 
   // Brute-force protection: too many recent failures for this account or this IP locks sign-in briefly.
-  const keys = [`acct:${email}`, `ip:${await clientIp()}`];
-  const [{ failures }] = await db
-    .select({ failures: count() })
+  const keys = [`acct:${email.toLowerCase()}`, `ip:${await clientIp()}`];
+  const counts = await db
+    .select({ key: loginAttempts.key, n: count() })
     .from(loginAttempts)
-    .where(and(inArray(loginAttempts.key, keys), gt(loginAttempts.createdAt, new Date(Date.now() - LOCK_WINDOW_MS))));
-  if (failures >= MAX_FAILURES) return { error: "Too many sign-in attempts. Please wait 15 minutes and try again." };
+    .where(and(inArray(loginAttempts.key, keys), gt(loginAttempts.createdAt, new Date(Date.now() - LOCK_WINDOW_MS))))
+    .groupBy(loginAttempts.key);
+  const failuresFor = (k: string) => counts.find((c) => c.key === k)?.n ?? 0;
+  if (failuresFor(keys[0]) >= MAX_FAILURES || failuresFor(keys[1]) >= MAX_IP_FAILURES) return { error: "Too many sign-in attempts. Please wait 15 minutes and try again." };
 
   const [user] = await db
     .select()
@@ -84,6 +87,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
     // Generic message: don't reveal whether the account exists or how it signs in.
     return { error: "Wrong email or password (accounts created with Google: use Continue with Google)." };
   }
+  if (user.suspendedAt) return { error: "This account has been suspended for breaking the community guidelines." };
   await db.delete(loginAttempts).where(eq(loginAttempts.key, keys[0]));
   await createSession(user.id, user.sessionVersion);
   redirect("/feed");

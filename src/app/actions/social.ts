@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, ne, or } from "drizzle-orm";
 import { z } from "zod";
-import { blocks, comments, db, follows, likes, listings, messages, posts, reports, users } from "@/db";
+import { blocks, comments, db, follows, likes, listings, messages, posts, reports, savedPosts, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { isBlockedEither, isUuid, notify, overLimit, track } from "@/lib/safety";
 
@@ -184,4 +184,35 @@ export async function report(targetType: (typeof REPORT_TARGETS)[number], target
   await db.insert(reports).values({ reporterId: user.id, targetType, targetId, reason: why }).onConflictDoNothing();
   console.log(JSON.stringify({ audit: "report_filed", userId: user.id, targetType, targetId, at: new Date().toISOString() }));
   return { ok: true };
+}
+
+/** Privacy: share (or hide) "Online" / "Last seen". Hiding it also hides others' status from you (reciprocal). */
+export async function setShowPresence(show: boolean) {
+  const user = await requireUser();
+  await db.update(users).set({ showPresence: !!show }).where(eq(users.id, user.id));
+  revalidatePath("/settings");
+}
+
+export async function editPost(postId: string, body: string) {
+  const user = await requireUser();
+  if (!isUuid(postId)) return { error: "Invalid post." };
+  const text = String(body ?? "").trim();
+  if (!text) return { error: "Write something first" };
+  if (text.length > 1000) return { error: "Posts are limited to 1000 characters" };
+  const updated = await db
+    .update(posts)
+    .set({ body: text, editedAt: new Date() })
+    .where(and(eq(posts.id, postId), eq(posts.authorId, user.id)))
+    .returning({ id: posts.id });
+  if (!updated.length) return { error: "You can only edit your own posts." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function toggleSave(postId: string) {
+  const user = await requireUser();
+  if (!isUuid(postId)) return;
+  const removed = await db.delete(savedPosts).where(and(eq(savedPosts.userId, user.id), eq(savedPosts.postId, postId))).returning();
+  if (!removed.length) await db.insert(savedPosts).values({ userId: user.id, postId }).onConflictDoNothing();
+  revalidatePath("/", "layout");
 }

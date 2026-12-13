@@ -13,7 +13,8 @@ const TEXT = {
   like: "liked your post",
   comment: "commented on your post",
   message: "sent you a message",
-  project_member: "added you to a project",
+  project_member: "joined your project",
+  project_invite: "invited you to a project",
 } as const;
 
 export default async function NotificationsPage() {
@@ -38,7 +39,7 @@ export default async function NotificationsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <PageHeader title="Notifications" subtitle="Follows, likes, comments, messages and project invites." />
+        <PageHeader title="Notifications" subtitle="Follows, likes, comments, messages and project invitations." />
         {unread && (
           <form action={markAllRead}>
             <button className="btn-secondary text-sm">Mark all as read</button>

@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db, notes, projectMembers, projects, tasks, users } from "@/db";
+import { db, notes, projectInvites, projectMembers, projects, tasks, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getProjectAccess } from "@/lib/work";
-import { isUuid, notify, track } from "@/lib/safety";
+import { isBlockedEither, isUuid, notify, track } from "@/lib/safety";
 
 async function requireProject(projectId: string) {
   const user = await requireUser();
@@ -34,17 +34,46 @@ export async function deleteProject(projectId: string) {
   redirect("/work");
 }
 
+/** Sends an invitation; the person joins only after they accept it. */
 export async function addMember(projectId: string, _: unknown, formData: FormData) {
-  const { isOwner, project } = await requireProject(projectId);
-  if (!isOwner) return { error: "Only the owner can add members" };
+  const { isOwner, project, memberIds } = await requireProject(projectId);
+  if (!isOwner) return { error: "Only the owner can invite members" };
   const username = String(formData.get("username") ?? "").trim().replace(/^@/, "").toLowerCase();
   const [u] = await db.select({ id: users.id }).from(users).where(eq(users.username, username));
   if (!u) return { error: `No user called @${username}` };
   if (u.id === project.ownerId) return { error: "That's you!" };
-  const added = await db.insert(projectMembers).values({ projectId, userId: u.id }).onConflictDoNothing().returning();
-  if (added.length) await notify(u.id, project.ownerId, "project_member", projectId);
+  if (memberIds.includes(u.id)) return { error: `@${username} is already a member` };
+  if (await isBlockedEither(project.ownerId, u.id)) return { error: `You can't invite @${username}` };
+  const added = await db.insert(projectInvites).values({ projectId, userId: u.id, invitedBy: project.ownerId }).onConflictDoNothing().returning();
+  if (!added.length) return { error: `@${username} already has an invitation` };
+  await notify(u.id, project.ownerId, "project_invite", projectId);
   revalidatePath(`/work/${projectId}`);
-  return { error: undefined };
+  return { error: undefined, ok: `Invitation sent to @${username}` };
+}
+
+export async function cancelInvite(projectId: string, userId: string) {
+  const { isOwner } = await requireProject(projectId);
+  if (!isOwner || !isUuid(userId)) return;
+  await db.delete(projectInvites).where(and(eq(projectInvites.projectId, projectId), eq(projectInvites.userId, userId)));
+  revalidatePath(`/work/${projectId}`);
+}
+
+export async function respondToInvite(projectId: string, accept: boolean) {
+  const user = await requireUser();
+  if (!isUuid(projectId)) return;
+  const removed = await db
+    .delete(projectInvites)
+    .where(and(eq(projectInvites.projectId, projectId), eq(projectInvites.userId, user.id)))
+    .returning();
+  if (!removed.length) return; // no invitation: nothing to accept
+  if (accept) {
+    await db.insert(projectMembers).values({ projectId, userId: user.id }).onConflictDoNothing();
+    await notify(removed[0].invitedBy, user.id, "project_member", projectId);
+    track("project_invite_accepted", user.id);
+    revalidatePath("/work");
+    redirect(`/work/${projectId}`);
+  }
+  revalidatePath("/work");
 }
 
 export async function removeMember(projectId: string, userId: string) {

@@ -214,7 +214,7 @@ export function ChatThread({
                   </a>
                 )}
                 {m.body && (
-                  <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm", mine ? "rounded-br-md bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_16px_-8px_rgb(124_58_237/0.8)]" : "rounded-bl-md border border-white/[0.06] bg-zinc-800 text-zinc-100")}>
+                  <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm", mine ? "rounded-br-md bg-gradient-to-br from-brand-500 to-brand-700 text-snow shadow-[0_6px_16px_-8px_rgb(124_58_237/0.8)]" : "rounded-bl-md border border-white/[0.06] bg-zinc-800 text-zinc-100")}>
                     {m.body}
                   </div>
                 )}
@@ -230,7 +230,7 @@ export function ChatThread({
             <div key={p.clientId} className="flex flex-col items-end">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {p.previewUrl && <img src={p.previewUrl} alt="Photo being sent" className="mb-1 max-h-72 max-w-[70%] rounded-2xl opacity-70" />}
-              {p.body && <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm text-white", p.state === "failed" ? "bg-red-500" : "bg-brand-600/60")}>{p.body}</div>}
+              {p.body && <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm text-snow", p.state === "failed" ? "bg-red-500" : "bg-brand-600/60")}>{p.body}</div>}
               {p.state === "sending" ? (
                 <span className="mt-0.5 text-[10px] text-zinc-500">Sending…</span>
               ) : (

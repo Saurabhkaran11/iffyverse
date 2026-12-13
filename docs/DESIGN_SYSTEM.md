@@ -17,7 +17,20 @@ utilities below instead of one-off colours so the identity stays consistent.
 | `lilac` | soft lavender | Gradients |
 
 The zinc scale is remapped to "midnight", so existing `zinc-*` classes adopt the identity.
-The app is forced dark (`<html class="dark">`, `color-scheme: dark`).
+
+### Light and dark themes
+
+Components are written once, in the dark vocabulary (`<html class="dark">` stays on so `dark:` variants always apply).
+The light theme is a token swap under `html[data-theme="light"]` in `globals.css`:
+
+- Neutrals flip by role: `zinc-950` is always the page, `zinc-900` the card, `zinc-500` meta text, `zinc-100` body text.
+- `white` means "ink on the surface" (headings, `border-white/10` hairlines, `bg-white/[0.06]` washes) and becomes near-black in light.
+- `snow` is always white. Use `text-snow` for text on violet/red fills, on video and on `bg-black/*` scrims.
+- `black` is always black: use it only for scrims over media. For inset panels use `bg-zinc-950/40`, which flips.
+- `brand-200/300/400`, `signal`, `blush` and the light red/amber text steps are darkened in light mode so text keeps AA contrast.
+
+The preference (`light`, `dark` or `system`; default dark) is stored in `localStorage["iffy-theme"]`. A small script in
+`layout.tsx` applies it before first paint; `components/theme.tsx` provides `ThemeToggle` and `ThemePicker` (Settings → Appearance).
 
 **Contrast rule:** on midnight backgrounds use `text-brand-300` or `text-brand-200` for violet text and links.
 `brand-600`/`700` are for fills only; as text they fall below WCAG AA.

@@ -3,6 +3,7 @@ import { deleteAccount, setShowPresence } from "@/app/actions/social";
 import { logout, logoutEverywhere } from "@/app/actions/auth";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
+import { ThemePicker } from "@/components/theme";
 import { InstallButton } from "@/components/pwa";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { isAdmin } from "@/lib/admin";
@@ -22,6 +23,13 @@ export default async function SettingsPage() {
         </Link>
       )}
       <ProfileForm user={user} />
+      <div className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">Appearance</h2>
+          <p className="text-sm text-zinc-500">Choose light or dark, or follow your device. Saved on this device.</p>
+        </div>
+        <ThemePicker />
+      </div>
       <div className="card space-y-3">
         <h2 className="font-semibold">Install the app</h2>
         <p className="text-sm text-zinc-500">Add iffyverse to your home screen or desktop for a full-screen, app-like experience.</p>
@@ -65,7 +73,7 @@ export default async function SettingsPage() {
         <form action={deleteAccount}>
           <ConfirmSubmit
             message="Delete your account and everything in it? This cannot be undone."
-            className="btn bg-red-600 text-white hover:bg-red-700"
+            className="btn bg-red-600 text-snow hover:bg-red-700"
           >
             Delete my account
           </ConfirmSubmit>

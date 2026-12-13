@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, eq, inArray, or, sql } from "drizzle-orm";
-import { db, projectInvites, projectMembers, projects, tasks, users } from "@/db";
+import { db, projectInvites, projectMembers, projects, users } from "@/db";
 import { respondToInvite } from "@/app/actions/work";
 import { requireUser } from "@/lib/auth";
 import { ProjectForm } from "@/components/work-forms";
@@ -16,9 +16,10 @@ export default async function WorkPage() {
       name: projects.name,
       description: projects.description,
       ownerId: projects.ownerId,
-      members: sql<{ name: string; avatarUrl: string | null }[]>`(select coalesce(json_agg(json_build_object('name', u.name, 'avatarUrl', u.avatar_url)), '[]') from (select x.name, x.avatar_url from users x where x.id = ${projects.ownerId} or x.id in (select pm.user_id from ${projectMembers} pm where pm.project_id = ${projects.id}) limit 5) u)`,
-      total: sql<number>`(select count(*)::int from ${tasks} where ${tasks.projectId} = ${projects.id})`,
-      done: sql<number>`(select count(*)::int from ${tasks} where ${tasks.projectId} = ${projects.id} and ${tasks.status} = 'done')`,
+      // Table-qualified on purpose (see studio/page.tsx): bare "id" would bind to the subquery's table.
+      members: sql<{ name: string; avatarUrl: string | null }[]>`(select coalesce(json_agg(json_build_object('name', u.name, 'avatarUrl', u.avatar_url)), '[]') from (select x.name, x.avatar_url from users x where x.id = "projects"."owner_id" or x.id in (select pm.user_id from project_members pm where pm.project_id = "projects"."id") limit 5) u)`,
+      total: sql<number>`(select count(*)::int from tasks t where t.project_id = "projects"."id")`,
+      done: sql<number>`(select count(*)::int from tasks t where t.project_id = "projects"."id" and t.status = 'done')`,
     })
     .from(projects)
     .where(

@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/theme";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getBadges } from "@/lib/badges";
@@ -11,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[90rem]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-3 focus:py-2 focus:text-white">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-3 focus:py-2 focus:text-snow">
         Skip to content
       </a>
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/[0.06] px-4 py-5 md:flex">
@@ -31,13 +32,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <p className="truncate text-xs text-zinc-500">@{user.username}</p>
             </div>
           </Link>
-          <div className="flex gap-1">
+          <div className="flex items-center gap-1">
             <Link href="/settings" className="btn-ghost flex-1 justify-start px-2 text-[13px]">
               Settings
             </Link>
             <form action={logout} className="flex-1">
               <button className="btn-ghost w-full justify-start px-2 text-[13px]">Log out</button>
             </form>
+            <ThemeToggle />
           </div>
         </div>
       </aside>
@@ -47,7 +49,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Link href="/feed" aria-label="iffyverse home">
             <Logo size="sm" />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
             <BellLink initial={badges} />
             <Link href="/settings" aria-label="Your account" className="rounded-full">
               <Avatar user={user} size={32} />

@@ -87,15 +87,17 @@ export async function suggestedCreators(viewerId: string, limit = 5) {
       username: users.username,
       avatarUrl: users.avatarUrl,
       bio: users.bio,
-      postCount: sql<number>`(select count(*)::int from ${posts} where ${posts.authorId} = ${users.id})`,
+      // Table-qualified on purpose: single-table selects render bare column names, and a bare "id"
+      // inside a subquery binds to the subquery's own table.
+      postCount: sql<number>`(select count(*)::int from posts p where p.author_id = "users"."id")`,
     })
     .from(users)
     .where(
       and(
-        sql`${users.id} <> ${viewerId}`,
+        sql`"users"."id" <> ${viewerId}`,
         sql`${users.suspendedAt} is null`,
-        sql`not exists (select 1 from ${follows} where ${follows.followerId} = ${viewerId} and ${follows.followingId} = ${users.id})`,
-        sql`not exists (select 1 from blocks b where (b.blocker_id = ${viewerId} and b.blocked_id = ${users.id}) or (b.blocker_id = ${users.id} and b.blocked_id = ${viewerId}))`,
+        sql`not exists (select 1 from follows f where f.follower_id = ${viewerId} and f.following_id = "users"."id")`,
+        sql`not exists (select 1 from blocks b where (b.blocker_id = ${viewerId} and b.blocked_id = "users"."id") or (b.blocker_id = "users"."id" and b.blocked_id = ${viewerId}))`,
       ),
     )
     .orderBy(sql`6 desc`, desc(users.createdAt)) // 6 = postCount

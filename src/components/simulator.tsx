@@ -198,7 +198,7 @@ export function Simulator({
             }}
             className={cn(
               "group relative flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-2xl border text-center text-sm transition",
-              preview ? "border-white/10" : "border-dashed border-white/20 bg-black/25 hover:border-brand-400/70 hover:bg-brand-500/[0.06]",
+              preview ? "border-white/10" : "border-dashed border-white/20 bg-zinc-950/40 hover:border-brand-400/70 hover:bg-brand-500/[0.06]",
               dragging && "border-brand-400 bg-brand-500/10",
             )}
           >
@@ -206,7 +206,7 @@ export function Simulator({
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={preview} alt="Starting frame" className="h-full w-full object-cover" />
-                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">Change photo</span>
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-snow opacity-0 backdrop-blur transition group-hover:opacity-100">Change photo</span>
               </>
             ) : (
               <span className="flex max-w-full flex-col items-center px-4 text-center text-zinc-400">
@@ -240,13 +240,13 @@ export function Simulator({
                 onChange={(e) => setWhatIf(e.target.value)}
                 rows={3}
                 maxLength={500}
-                className="input bg-black/30 text-[15px]"
+                className="input bg-zinc-950/50 text-[15px]"
                 placeholder="…the glass tips over the edge of the table?"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((ex) => (
-                  <button key={ex.text} type="button" onClick={() => setWhatIf(ex.text)} title={ex.text} aria-pressed={whatIf === ex.text} className={cn(whatIf === ex.text ? "chip-active" : "chip", "min-h-7 max-w-full truncate px-2.5 text-xs")}>
-                    <span className="font-medium">{ex.tag}:</span> {ex.text}
+                  <button key={ex.text} type="button" onClick={() => setWhatIf(ex.text)} title={ex.text} aria-pressed={whatIf === ex.text} className={cn(whatIf === ex.text ? "chip-active" : "chip", "min-h-7 max-w-full rounded-xl px-2.5 text-left text-xs")}>
+                    <span><span className="font-medium">{ex.tag}:</span> {ex.text}</span>
                   </button>
                 ))}
               </div>
@@ -269,7 +269,7 @@ export function Simulator({
           <button className="btn-primary min-h-12 px-6 text-[15px]" disabled={busy || whatIf.trim().length < 3 || !preview}>
             {busy ? (
               <>
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-snow/30 border-t-snow" aria-hidden />
                 Planning the simulation…
               </>
             ) : (
@@ -367,8 +367,8 @@ function SimulationCard({
               className={cn("h-full w-full object-contain", (sim.mode === "demo" || sim.status === "rendering") && "animate-[slowzoom_10s_ease-in-out_infinite_alternate]")}
             />
             {(sim.status === "queued" || sim.status === "rendering") && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 text-sm text-white backdrop-blur-[2px]" role="status">
-                <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-brand-300" aria-hidden />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 text-sm text-snow backdrop-blur-[2px]" role="status">
+                <span className="h-8 w-8 animate-spin rounded-full border-2 border-snow/20 border-t-snow" aria-hidden />
                 <span>{sim.status === "queued" ? "Waiting for a GPU…" : "PAN 2 is simulating — this can take a minute or two"}</span>
               </div>
             )}

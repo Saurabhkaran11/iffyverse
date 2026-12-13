@@ -77,7 +77,7 @@ export function Generator({ universeId, enabled }: { universeId: string; enabled
             className={cn(
               "rounded-full border px-3 py-1 text-sm transition",
               kind === k.id
-                ? "border-brand-600 bg-brand-600 text-white"
+                ? "border-brand-600 bg-brand-600 text-snow"
                 : "border-zinc-300 hover:border-brand-500 dark:border-zinc-700",
             )}
           >

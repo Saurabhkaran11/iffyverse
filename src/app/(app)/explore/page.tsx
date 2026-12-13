@@ -56,7 +56,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/explore"
         <form className="mt-6 flex max-w-xl gap-2" role="search">
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <label htmlFor="explore-q" className="sr-only">Search creators and posts</label>
-          <input id="explore-q" name="q" defaultValue={query} className="input bg-black/30" placeholder="Search creators, clips and posts" />
+          <input id="explore-q" name="q" defaultValue={query} className="input bg-zinc-950/50" placeholder="Search creators, clips and posts" />
           <button className="btn-primary">Search</button>
         </form>
       </section>

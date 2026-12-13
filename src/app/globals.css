@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* iffyverse is a dark, cinematic product: the `dark:` variant always applies (html has class="dark"). */
+/* The `dark:` variant always applies (html keeps class="dark"): components are written once in the
+   "midnight" vocabulary, and the light theme swaps the token values below (html[data-theme="light"]). */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -9,6 +10,12 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  /* Always white, in both themes: text on violet buttons, on video and on dark scrims.
+     (`white` itself is "ink on the surface" and flips to near-black in the light theme.) */
+  --color-snow: #ffffff;
 
   /* Neutrals: "midnight". Replaces Tailwind's zinc so every existing zinc-* class adopts the identity.
      500 is the secondary-text step and meets WCAG AA (≥4.5:1) on 900/950 surfaces. */
@@ -46,9 +53,6 @@
   /* Radius, elevation, motion */
   --radius-card: 1.25rem;
   --radius-control: 0.875rem;
-  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.7);
-  --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -20px rgb(0 0 0 / 0.8);
-  --shadow-glow: 0 0 0 1px rgb(139 92 246 / 0.35), 0 10px 30px -10px rgb(139 92 246 / 0.55);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-up: fade-up 400ms var(--ease-out-soft) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -59,6 +63,60 @@
   --dur-fast: 150ms;
   --dur-base: 250ms;
   --content-max: 72rem;
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -20px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 0 1px rgb(139 92 246 / 0.35), 0 10px 30px -10px rgb(139 92 246 / 0.55);
+  --glow-a: rgb(124 58 237 / 0.16);
+  --glow-b: rgb(34 211 238 / 0.08);
+  --hero-a: rgb(124 58 237 / 0.45);
+  --hero-b: rgb(34 211 238 / 0.22);
+  --hero-from: #16173a;
+  --hero-to: #0d0e24;
+  --sheen: 255 255 255;
+}
+
+/* ── Light theme: same components, different token values ───────────────────── */
+html[data-theme="light"] {
+  color-scheme: light;
+  /* Neutrals flip: 950 is still "page", 900 "card", 500 "meta text", 100 "body text". */
+  --color-zinc-950: #f4f4fb;
+  --color-zinc-900: #ffffff;
+  --color-zinc-800: #ececf7;
+  --color-zinc-700: #d8d9ea;
+  --color-zinc-600: #a9aac6;
+  --color-zinc-500: #63648a;
+  --color-zinc-400: #54557a;
+  --color-zinc-300: #3b3c5e;
+  --color-zinc-200: #27284a;
+  --color-zinc-100: #181936;
+  --color-zinc-50: #0e0f26;
+  --color-white: #0e0f26; /* "ink": headings, hairlines (white/10), hover washes (white/[0.06]) */
+  /* Violet used as text needs to be dark on a light page; fills (500–700) stay as they are. */
+  --color-brand-200: #5b21b6;
+  --color-brand-300: #6d28d9;
+  --color-brand-400: #7c3aed;
+  --color-signal: #0891b2;
+  --color-blush: #db2777;
+  /* Status text and tinted panels */
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-red-900: #fecaca;
+  --color-red-950: #fef2f2;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-900: #fde68a;
+  --color-amber-950: #fffbeb;
+  --shadow-card: 0 1px 2px 0 rgb(24 25 54 / 0.05), 0 12px 28px -18px rgb(46 16 101 / 0.22);
+  --shadow-raised: 0 1px 2px 0 rgb(24 25 54 / 0.06), 0 24px 48px -24px rgb(46 16 101 / 0.32);
+  --shadow-glow: 0 0 0 1px rgb(124 58 237 / 0.3), 0 10px 26px -12px rgb(124 58 237 / 0.5);
+  --glow-a: rgb(124 58 237 / 0.1);
+  --glow-b: rgb(34 211 238 / 0.1);
+  --hero-a: rgb(139 92 246 / 0.24);
+  --hero-b: rgb(34 211 238 / 0.2);
+  --hero-from: #f1edff;
+  --hero-to: #f7f6ff;
+  --sheen: 14 15 38;
 }
 
 html {
@@ -70,8 +128,8 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   /* Faint cinematic light from above; fixed so it doesn't scroll. */
   background-image:
-    radial-gradient(60rem 30rem at 15% -10%, rgb(124 58 237 / 0.16), transparent 60%),
-    radial-gradient(50rem 26rem at 95% -5%, rgb(34 211 238 / 0.08), transparent 60%);
+    radial-gradient(60rem 30rem at 15% -10%, var(--glow-a), transparent 60%),
+    radial-gradient(50rem 26rem at 95% -5%, var(--glow-b), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -97,7 +155,7 @@ body {
   @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium transition duration-150 select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
 }
 @utility btn-primary {
-  @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset,0_8px_20px_-8px_rgb(124_58_237/0.7)] hover:from-brand-400 hover:to-brand-600;
+  @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-snow shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset,0_8px_20px_-8px_rgb(124_58_237/0.7)] hover:from-brand-400 hover:to-brand-600;
 }
 @utility btn-secondary {
   @apply btn border border-white/10 bg-white/[0.04] text-zinc-100 hover:border-white/20 hover:bg-white/[0.08];
@@ -130,15 +188,15 @@ body {
 @utility hero {
   @apply relative overflow-hidden rounded-[1.75rem] border border-white/[0.08] p-6 shadow-[var(--shadow-raised)] md:p-8;
   background:
-    radial-gradient(40rem 20rem at 0% 0%, rgb(124 58 237 / 0.45), transparent 60%),
-    radial-gradient(30rem 18rem at 100% 100%, rgb(34 211 238 / 0.22), transparent 60%),
-    linear-gradient(180deg, #16173a 0%, #0d0e24 100%);
+    radial-gradient(40rem 20rem at 0% 0%, var(--hero-a), transparent 60%),
+    radial-gradient(30rem 18rem at 100% 100%, var(--hero-b), transparent 60%),
+    linear-gradient(180deg, var(--hero-from) 0%, var(--hero-to) 100%);
 }
 @utility media {
-  @apply overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-950;
+  @apply overflow-hidden rounded-2xl border border-white/[0.08] bg-black;
 }
 @utility skeleton {
-  @apply animate-shimmer rounded-xl bg-[linear-gradient(90deg,rgb(255_255_255/0.04)_0%,rgb(255_255_255/0.09)_50%,rgb(255_255_255/0.04)_100%)] bg-[length:200%_100%];
+  @apply animate-shimmer rounded-xl bg-[linear-gradient(90deg,rgb(var(--sheen)/0.04)_0%,rgb(var(--sheen)/0.09)_50%,rgb(var(--sheen)/0.04)_100%)] bg-[length:200%_100%];
 }
 
 @keyframes fade-up {

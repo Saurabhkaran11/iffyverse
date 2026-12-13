@@ -30,7 +30,7 @@ export function Avatar({
   return (
     <div
       aria-hidden
-      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 via-fuchsia-500 to-signal font-semibold text-white ring-1 ring-white/10"
+      className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 via-fuchsia-500 to-signal font-semibold text-snow ring-1 ring-white/10"
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials || "?"}

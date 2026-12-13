@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Logo } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme";
 
 const PILLARS = [
   { title: "Simulate", body: "Upload any photo, ask “what if…”, and the PAN 2 world model renders what happens next. Then ask what happens after that.", accent: "from-brand-500 to-signal" },
@@ -16,7 +17,8 @@ export default async function Home() {
     <main className="min-h-screen overflow-x-hidden">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo />
-        <nav className="flex gap-2">
+        <nav className="flex items-center gap-2">
+          <ThemeToggle />
           <Link href="/login" className="btn-ghost">Log in</Link>
           <Link href="/signup" className="btn-primary">Sign up free</Link>
         </nav>
@@ -50,7 +52,7 @@ export default async function Home() {
                   <div className="absolute bottom-[44%] left-[30%] h-[18%] w-[9%] rounded-sm bg-signal/80" />
                   <div className="absolute bottom-[44%] left-[55%] h-[10%] w-[6%] rounded-full bg-blush/80" />
                   <div className="absolute bottom-[42%] left-[20%] h-[2%] w-[55%] rounded bg-zinc-400/50" />
-                  <span className="absolute left-3 top-3 rounded-full bg-black/50 px-2 py-0.5 text-[11px] text-white">Starting frame</span>
+                  <span className="absolute left-3 top-3 rounded-full bg-black/50 px-2 py-0.5 text-[11px] text-snow">Starting frame</span>
                 </div>
               </div>
             </div>
@@ -59,7 +61,7 @@ export default async function Home() {
                 <div key={q} className="card p-2">
                   <div className="relative aspect-video overflow-hidden rounded-xl" style={{ background: "linear-gradient(180deg,#1b1d45 0%,#2a2060 55%,#3b2a1e 56%,#2a1f17 100%)" }}>
                     <div className={i ? "absolute bottom-[30%] left-[70%] h-[10%] w-[6%] rounded-full bg-blush/80" : "absolute bottom-[8%] left-[38%] h-[9%] w-[18%] rotate-[70deg] rounded-sm bg-signal/80"} />
-                    <span className="absolute bottom-1.5 left-2 text-[10px] text-zinc-300">▶ simulated</span>
+                    <span className="absolute bottom-1.5 left-2 text-[10px] text-snow/80">▶ simulated</span>
                   </div>
                   <p className="mt-2 px-1 text-xs text-zinc-300">What if {q}</p>
                 </div>

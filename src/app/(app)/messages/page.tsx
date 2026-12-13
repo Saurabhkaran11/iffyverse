@@ -55,7 +55,7 @@ export default async function MessagesPage() {
                   {t.from_me && "You: "}{t.body || "📷 Photo"}
                 </p>
               </div>
-              {t.unread > 0 && <span className="min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
+              {t.unread > 0 && <span className="min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-snow" aria-label={`${t.unread} unread`}>{t.unread}</span>}
             </Link>
           ))}
         </div>

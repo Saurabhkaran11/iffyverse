@@ -107,7 +107,7 @@ export default async function ModerationPage() {
                   </form>
                 )}
                 <form action={suspendReportedUser.bind(null, r.id)}>
-                  <ConfirmSubmit message="Suspend the author? They'll be signed out everywhere and can't sign in." className="btn text-xs bg-red-600 text-white hover:bg-red-700">Suspend author</ConfirmSubmit>
+                  <ConfirmSubmit message="Suspend the author? They'll be signed out everywhere and can't sign in." className="btn text-xs bg-red-600 text-snow hover:bg-red-700">Suspend author</ConfirmSubmit>
                 </form>
               </div>
             </li>

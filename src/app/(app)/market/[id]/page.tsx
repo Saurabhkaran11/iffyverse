@@ -45,7 +45,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
             // eslint-disable-next-line @next/next/no-img-element
             <img src={listing.imageUrl} alt={listing.title} className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center text-7xl font-semibold text-white/30" style={{ background: "radial-gradient(circle at 30% 20%, rgb(167 139 250 / 0.45), transparent 55%), linear-gradient(160deg, #2e1065, #0d0e24)" }}>
+            <div className="flex h-full items-center justify-center text-7xl font-semibold text-snow/30" style={{ background: "radial-gradient(circle at 30% 20%, rgb(167 139 250 / 0.45), transparent 55%), linear-gradient(160deg, #2e1065, #0d0e24)" }}>
               {listing.title[0]}
             </div>
           )}

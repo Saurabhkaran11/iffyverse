@@ -50,13 +50,13 @@ function Tile({ post, onOpen, tall }: { post: FeedPost; onOpen: () => void; tall
         <img src={post.imageUrl} alt="" loading="lazy" className={cn("w-full object-cover transition duration-500 group-hover:scale-[1.03]", tall ? "aspect-[4/5]" : "aspect-[4/3]")} />
       ) : null}
       {post.videoUrl && (
-        <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-black/50 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+        <span className="absolute left-3 top-3 rounded-full border border-snow/15 bg-black/50 px-2 py-0.5 text-[11px] font-medium text-snow backdrop-blur">
           ▶ PAN 2 clip
         </span>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-10">
-        <p className="line-clamp-2 text-sm font-medium text-white">{post.body}</p>
-        <div className="mt-2 flex items-center gap-2 text-xs text-zinc-300">
+        <p className="line-clamp-2 text-sm font-medium text-snow">{post.body}</p>
+        <div className="mt-2 flex items-center gap-2 text-xs text-snow/80">
           <Avatar user={post.author} size={20} />
           <span className="truncate">{post.author.name}</span>
           <span className="ml-auto shrink-0">♥ {post.likeCount}</span>
@@ -94,7 +94,7 @@ export function MediaGrid({ posts, viewerId }: { posts: FeedPost[]; viewerId: st
         <div className="relative">
           <button
             onClick={() => dialog.current?.close()}
-            className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-snow/10 text-snow hover:bg-snow/20"
             aria-label="Close"
           >
             ✕
@@ -122,8 +122,8 @@ export function ClipRail({ posts, viewerId }: { posts: FeedPost[]; viewerId: str
           >
             <PreviewVideo src={p.videoUrl!} className="aspect-video w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-8">
-              <p className="line-clamp-1 text-[13px] font-medium text-white">{p.body}</p>
-              <p className="mt-0.5 text-[11px] text-zinc-300">@{p.author.username} · {timeAgo(p.createdAt)}</p>
+              <p className="line-clamp-1 text-[13px] font-medium text-snow">{p.body}</p>
+              <p className="mt-0.5 text-[11px] text-snow/80">@{p.author.username} · {timeAgo(p.createdAt)}</p>
             </div>
           </button>
         ))}
@@ -136,7 +136,7 @@ export function ClipRail({ posts, viewerId }: { posts: FeedPost[]; viewerId: str
         aria-label="Clip"
       >
         <div className="relative">
-          <button onClick={() => dialog.current?.close()} className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20" aria-label="Close">✕</button>
+          <button onClick={() => dialog.current?.close()} className="absolute -top-11 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-snow/10 text-snow hover:bg-snow/20" aria-label="Close">✕</button>
           {open && <PostCard post={open} viewerId={viewerId} />}
         </div>
       </dialog>

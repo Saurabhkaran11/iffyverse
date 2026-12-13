@@ -111,9 +111,9 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={l.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-4xl font-semibold text-white/40" aria-hidden>{l.title[0]}</div>
+                  <div className="flex h-full items-center justify-center text-4xl font-semibold text-snow/40" aria-hidden>{l.title[0]}</div>
                 )}
-                <span className="absolute bottom-2 left-2 rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-sm font-semibold text-white backdrop-blur">
+                <span className="absolute bottom-2 left-2 rounded-full border border-snow/15 bg-black/60 px-2.5 py-1 text-sm font-semibold text-snow backdrop-blur">
                   {formatPrice(l.priceCents)}
                 </span>
                 {l.status === "sold" && <span className="absolute right-2 top-2 rounded-full bg-zinc-950/80 px-2 py-0.5 text-xs font-medium text-zinc-200">Sold</span>}

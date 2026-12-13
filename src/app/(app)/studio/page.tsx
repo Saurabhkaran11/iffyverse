@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
-import { creations, db, simulations, universes } from "@/db";
+import { db, universes } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { aiEnabled } from "@/lib/ai";
 import { pan2Enabled } from "@/lib/pan2";
@@ -19,9 +19,11 @@ export default async function StudioPage() {
       name: universes.name,
       description: universes.description,
       createdAt: universes.createdAt,
-      stories: sql<number>`(select count(*)::int from ${creations} where ${creations.universeId} = ${universes.id})`,
-      sims: sql<number>`(select count(*)::int from ${simulations} where ${simulations.universeId} = ${universes.id})`,
-      cover: sql<string | null>`(select coalesce(${simulations.lastFrameUrl}, ${simulations.imageUrl}) from ${simulations} where ${simulations.universeId} = ${universes.id} order by ${simulations.createdAt} desc limit 1)`,
+      // Table-qualified on purpose: in a single-table select Drizzle writes bare column names, so
+      // "${universes.id}" inside a subquery would resolve to the subquery's own id column.
+      stories: sql<number>`(select count(*)::int from creations c where c.universe_id = "universes"."id")`,
+      sims: sql<number>`(select count(*)::int from simulations s where s.universe_id = "universes"."id")`,
+      cover: sql<string | null>`(select coalesce(s.last_frame_url, s.image_url) from simulations s where s.universe_id = "universes"."id" order by s.created_at desc limit 1)`,
     })
     .from(universes)
     .where(eq(universes.ownerId, user.id))
@@ -45,7 +47,7 @@ export default async function StudioPage() {
         </p>
         <ol className="mt-6 grid max-w-2xl gap-3 text-sm sm:grid-cols-3">
           {["Choose a universe", "Upload a starting photo", "Ask what if — watch PAN 2 play it out"].map((t, i) => (
-            <li key={t} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/25 px-3 py-2.5">
+            <li key={t} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-950/40 px-3 py-2.5">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">{i + 1}</span>
               <span className="text-zinc-200">{t}</span>
             </li>

@@ -41,7 +41,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
                 { href: "/explore", n: 3, title: "Follow creators", body: "Their posts and clips appear here." },
               ].map((s) => (
                 <li key={s.n}>
-                  <Link href={s.href} className="block h-full rounded-2xl border border-white/10 bg-black/25 p-4 backdrop-blur transition hover:border-brand-400/60 hover:bg-black/35">
+                  <Link href={s.href} className="block h-full rounded-2xl border border-white/10 bg-zinc-950/40 p-4 backdrop-blur transition hover:border-brand-400/60 hover:bg-zinc-950/60">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">{s.n}</span>
                     <p className="mt-3 text-sm font-semibold text-white">{s.title}</p>
                     <p className="mt-1 text-[13px] text-zinc-300">{s.body}</p>

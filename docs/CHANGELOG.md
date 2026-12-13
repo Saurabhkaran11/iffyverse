@@ -1,5 +1,10 @@
 # Implementation changelog
 
+## Spending caps and light theme (Dec 13 2026)
+
+- Spending caps: per-user hourly and rolling-24h limits plus a site-wide daily cap for PAN 2 simulations and Claude creations (`src/lib/quota.ts`, table `ai_usage`, migration 0005). Requests are reserved before the provider call; outages are refunded. Studio shows simulations left; the admin page shows 24h usage. Test: `node scripts/quota.mjs` (local only).
+- Light theme: token swap under `html[data-theme="light"]`, toggle in the sidebar, mobile header, landing and sign-in pages, and Settings → Appearance (Light / Dark / Match device). Default stays dark.
+
 ## Visual redesign (Dec 13 2026)
 
 - New dark "midnight" identity: violet primary, cyan secondary, blush accents; centralized tokens in `globals.css` (see `docs/DESIGN_SYSTEM.md`).

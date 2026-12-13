@@ -62,7 +62,7 @@ export function useBadges(initial: Badges) {
 function Count({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="ml-auto min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-white shadow-[0_0_12px_rgb(139_92_246/0.6)]" aria-label={`${n} unread`}>
+    <span className="ml-auto min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-snow shadow-[0_0_12px_rgb(139_92_246/0.6)]" aria-label={`${n} unread`}>
       {n > 99 ? "99+" : n}
     </span>
   );
@@ -137,7 +137,7 @@ export function BottomNav({ initial }: { initial: Badges }) {
             <span
               className={cn(
                 "flex items-center justify-center rounded-xl transition",
-                studio ? "h-8 w-11 bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_16px_-6px_rgb(139_92_246/0.9)]" : "h-7 w-10",
+                studio ? "h-8 w-11 bg-gradient-to-br from-brand-500 to-brand-700 text-snow shadow-[0_6px_16px_-6px_rgb(139_92_246/0.9)]" : "h-7 w-10",
                 active && !studio && "bg-white/[0.08]",
               )}
             >

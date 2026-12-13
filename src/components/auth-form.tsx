@@ -80,7 +80,7 @@ export function AuthForm({
 
       <p className="text-center text-sm text-zinc-500">
         {isSignup ? "Already have an account? " : "New here? "}
-        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-brand-600 hover:underline">
+        <Link href={isSignup ? "/login" : "/signup"} className="font-medium text-brand-300 hover:underline">
           {isSignup ? "Log in" : "Create an account"}
         </Link>
       </p>

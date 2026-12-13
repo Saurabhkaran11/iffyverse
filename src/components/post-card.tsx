@@ -29,27 +29,38 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
           <Avatar user={post.author} />
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-sm">
-            <Link href={`/u/${post.author.username}`} className="font-semibold hover:underline">
-              {post.author.name}
-            </Link>
-            <span className="truncate text-zinc-500">@{post.author.username}</span>
-            <span className="text-zinc-500">· {timeAgo(post.createdAt)}{post.editedAt && " · edited"}</span>
-            {isMine ? (
-              <span className="ml-auto flex gap-3">
-                <button className="text-xs text-zinc-500 hover:text-brand-600" onClick={() => setEditing((v) => !v)}>
-                  {editing ? "Cancel" : "Edit"}
-                </button>
-                <button
-                  className="text-xs text-zinc-500 hover:text-red-600"
-                  onClick={() => confirm("Delete this post?") && startTransition(() => deletePost(post.id))}
-                >
-                  Delete
-                </button>
-              </span>
-            ) : (
-              <ReportButton type="post" id={post.id} className="ml-auto" />
-            )}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1 leading-tight">
+              <Link href={`/u/${post.author.username}`} className="text-[15px] font-semibold text-white hover:underline">
+                {post.author.name}
+              </Link>
+              <p className="truncate text-[13px] text-zinc-500">
+                @{post.author.username} · <time dateTime={new Date(post.createdAt).toISOString()}>{timeAgo(post.createdAt)}</time>
+                {post.editedAt && " · edited"}
+              </p>
+            </div>
+            <details className="relative">
+              <summary className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full text-zinc-400 hover:bg-white/[0.06] hover:text-white [&::-webkit-details-marker]:hidden" aria-label="Post options">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+              </summary>
+              <div className="absolute right-0 z-20 mt-1 min-w-40 rounded-xl border border-white/10 bg-zinc-900 p-1.5 shadow-[var(--shadow-raised)]">
+                {isMine ? (
+                  <>
+                    <button className="btn-ghost w-full justify-start text-[13px]" onClick={(e) => { setEditing((v) => !v); e.currentTarget.closest("details")?.removeAttribute("open"); }}>
+                      {editing ? "Cancel edit" : "Edit post"}
+                    </button>
+                    <button
+                      className="btn-ghost w-full justify-start text-[13px] text-red-300 hover:text-red-200"
+                      onClick={() => confirm("Delete this post?") && startTransition(() => deletePost(post.id))}
+                    >
+                      Delete post
+                    </button>
+                  </>
+                ) : (
+                  <div className="px-2 py-1"><ReportButton type="post" id={post.id} /></div>
+                )}
+              </div>
+            </details>
           </div>
           {editing ? (
             <form
@@ -73,17 +84,17 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
             <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{post.body}</p>
           )}
           {post.videoUrl && (
-            <video src={post.videoUrl} controls playsInline loop muted className="mt-3 max-h-96 w-full rounded-xl border border-zinc-200 bg-black dark:border-zinc-800" />
+            <video src={post.videoUrl} controls playsInline loop muted preload="metadata" className="media mt-3 aspect-video w-full object-contain" />
           )}
           {post.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={post.imageUrl} alt="" className="mt-3 max-h-96 w-full rounded-xl border border-zinc-200 object-cover dark:border-zinc-800" />
+            <img src={post.imageUrl} alt={`Image shared by ${post.author.name}`} loading="lazy" className="media mt-3 max-h-[32rem] w-full object-cover" />
           )}
-          <div className="mt-3 flex gap-5 text-sm text-zinc-500">
+          <div className="mt-2 flex items-center gap-2 text-sm text-zinc-400">
             <button
               aria-pressed={like.liked}
               aria-label={`${like.liked ? "Unlike" : "Like"} (${like.count} ${like.count === 1 ? "like" : "likes"})`}
-              className={cn("flex items-center gap-1.5 hover:text-pink-600", like.liked && "text-pink-600")}
+              className={cn("flex min-h-9 items-center gap-1.5 rounded-full px-2 -ml-2 transition hover:bg-blush/10 hover:text-blush", like.liked && "text-blush")}
               onClick={() =>
                 startTransition(async () => {
                   setLike(null);
@@ -97,7 +108,7 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
               {like.count}
             </button>
             <button
-              className="flex items-center gap-1.5 hover:text-brand-600"
+              className="flex min-h-9 items-center gap-1.5 rounded-full px-2 transition hover:bg-brand-500/10 hover:text-brand-300"
               aria-expanded={open}
               aria-label={`Comments (${post.comments.length})`}
               onClick={() => setOpen((v) => !v)}
@@ -107,9 +118,10 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
               </svg>
               {post.comments.length}
             </button>
+            <ShareButton post={post} />
             <button
               aria-pressed={saved}
-              className={cn("ml-auto flex items-center gap-1.5 hover:text-brand-600", saved && "text-brand-600")}
+              className={cn("ml-auto flex min-h-9 items-center gap-1.5 rounded-full px-2 transition hover:bg-brand-500/10 hover:text-brand-300", saved && "text-brand-300")}
               onClick={() =>
                 startTransition(async () => {
                   setSaved(null);
@@ -159,5 +171,34 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
         </div>
       </div>
     </article>
+  );
+}
+
+/** Native share sheet where available, otherwise copies a link to the author's page. */
+function ShareButton({ post }: { post: FeedPost }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      className="flex min-h-9 items-center gap-1.5 rounded-full px-2 transition hover:bg-signal/10 hover:text-signal"
+      onClick={async () => {
+        const url = `${location.origin}/u/${post.author.username}`;
+        const text = post.body.slice(0, 140);
+        try {
+          if (navigator.share) await navigator.share({ title: `${post.author.name} on iffyverse`, text, url });
+          else {
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }
+        } catch {
+          /* share sheet dismissed */
+        }
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+        <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
+      </svg>
+      <span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
+    </button>
   );
 }

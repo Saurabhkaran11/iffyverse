@@ -18,7 +18,7 @@ export default async function SettingsPage() {
       {isAdmin(user) && (
         <Link href="/admin/reports" className="card flex items-center justify-between hover:border-brand-500">
           <span className="font-semibold">Moderation queue</span>
-          <span className="text-sm text-brand-600">Open →</span>
+          <span className="text-sm text-brand-300">Open →</span>
         </Link>
       )}
       <ProfileForm user={user} />

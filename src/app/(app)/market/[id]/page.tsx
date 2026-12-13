@@ -38,14 +38,14 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href="/market" className="text-sm text-zinc-500 hover:underline">← Marketplace</Link>
-      <div className="mt-3 grid gap-6 md:grid-cols-2">
-        <div className="card aspect-square overflow-hidden p-0">
+      <Link href="/market" className="text-sm text-zinc-400 hover:text-white">← Marketplace</Link>
+      <div className="mt-4 grid gap-8 md:grid-cols-[1.1fr_1fr]">
+        <div className="media aspect-square shadow-[var(--shadow-raised)] md:sticky md:top-8">
           {listing.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={listing.imageUrl} alt={listing.title} className="h-full w-full object-cover" />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-brand-100 to-fuchsia-100 text-6xl font-bold text-brand-500/60 dark:from-brand-700/30 dark:to-fuchsia-900/30">
+            <div className="flex h-full items-center justify-center text-7xl font-semibold text-white/30" style={{ background: "radial-gradient(circle at 30% 20%, rgb(167 139 250 / 0.45), transparent 55%), linear-gradient(160deg, #2e1065, #0d0e24)" }}>
               {listing.title[0]}
             </div>
           )}
@@ -54,19 +54,20 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
           <div>
             <div className="flex gap-2">
               <Badge>{listing.category}</Badge>
-              {listing.status === "sold" && <Badge className="bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">Sold</Badge>}
+              {listing.status === "sold" && <Badge className="border-white/15 bg-white/10 text-zinc-100">Sold</Badge>}
             </div>
-            <h1 className="mt-2 text-2xl font-bold">{listing.title}</h1>
-            <p className="mt-1 text-2xl font-semibold text-brand-600">{formatPrice(listing.priceCents)}</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">{listing.title}</h1>
+            <p className="mt-2 text-3xl font-semibold text-gradient">{formatPrice(listing.priceCents)}</p>
             <p className="mt-1 text-xs text-zinc-500">Listed {timeAgo(listing.createdAt)}</p>
           </div>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{listing.description}</p>
-          <Link href={`/u/${seller.username}`} className="card flex items-center gap-3 hover:border-brand-500">
+          <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-300">{listing.description}</p>
+          <Link href={`/u/${seller.username}`} className="card-interactive flex items-center gap-3">
             <Avatar user={seller} />
             <div>
               <p className="text-sm font-medium">{seller.name}</p>
               <p className="text-xs text-zinc-500">@{seller.username} · Seller</p>
             </div>
+            <span className="ml-auto text-xs text-brand-300">View shop →</span>
           </Link>
 
           {isMine ? (
@@ -76,7 +77,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
                 <SubmitButton className="btn-secondary">{listing.status === "sold" ? "Mark as available" : "Mark as sold"}</SubmitButton>
               </form>
               <form action={deleteListing.bind(null, listing.id)}>
-                <ConfirmSubmit message="Delete this listing?" className="btn-ghost text-red-600">Delete</ConfirmSubmit>
+                <ConfirmSubmit message="Delete this listing?" className="btn-ghost text-red-300 hover:text-red-200">Delete</ConfirmSubmit>
               </form>
             </div>
           ) : listing.status === "active" ? (
@@ -84,7 +85,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
               <label className="label" htmlFor="body">Message the seller</label>
               <textarea id="body" name="body" rows={3} required className="input" defaultValue={`Hi! Is "${listing.title}" still available?`} />
               <div className="flex items-center justify-between">
-                <Link href={`/messages/${seller.username}`} className="text-xs text-brand-600 hover:underline">Open conversation</Link>
+                <Link href={`/messages/${seller.username}`} className="text-xs text-brand-300 hover:underline">Open conversation</Link>
                 <SubmitButton pendingText="Sending…">Send message</SubmitButton>
               </div>
             </form>

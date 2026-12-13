@@ -77,3 +77,34 @@ export async function isFollowing(followerId: string, followingId: string) {
     .limit(1);
   return r.length > 0;
 }
+
+/** People the viewer doesn't follow yet (and hasn't blocked either way), most active first. Real accounts only. */
+export async function suggestedCreators(viewerId: string, limit = 5) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+      bio: users.bio,
+      postCount: sql<number>`(select count(*)::int from ${posts} where ${posts.authorId} = ${users.id})`,
+    })
+    .from(users)
+    .where(
+      and(
+        sql`${users.id} <> ${viewerId}`,
+        sql`${users.suspendedAt} is null`,
+        sql`not exists (select 1 from ${follows} where ${follows.followerId} = ${viewerId} and ${follows.followingId} = ${users.id})`,
+        sql`not exists (select 1 from blocks b where (b.blocker_id = ${viewerId} and b.blocked_id = ${users.id}) or (b.blocker_id = ${users.id} and b.blocked_id = ${viewerId}))`,
+      ),
+    )
+    .orderBy(sql`6 desc`, desc(users.createdAt)) // 6 = postCount
+    .limit(limit);
+}
+
+/** Posts that carry a PAN 2 clip or a photo — for discovery rails and the Explore grid. */
+export function mediaPostsFilter(kind: "all" | "video" | "image" = "all") {
+  if (kind === "video") return sql`${posts.videoUrl} is not null`;
+  if (kind === "image") return sql`${posts.imageUrl} is not null and ${posts.videoUrl} is null`;
+  return sql`(${posts.videoUrl} is not null or ${posts.imageUrl} is not null)`;
+}

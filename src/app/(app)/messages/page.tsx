@@ -39,22 +39,23 @@ export default async function MessagesPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Messages" subtitle="Chats with buyers, sellers and friends." />
       {threads.length === 0 ? (
-        <EmptyState title="No conversations yet" body="Message someone from their profile or a marketplace listing." href="/explore" cta="Find people" />
+        <EmptyState icon="💬" title="No conversations yet" body="Message someone from their profile or a marketplace listing." href="/explore" cta="Find people" />
       ) : (
-        <div className="card divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+        <div className="card divide-y divide-white/[0.05] overflow-hidden p-0">
           {threads.map((t) => (
-            <Link key={t.other_id} href={`/messages/${t.username}`} className="flex items-center gap-3 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-              <Avatar user={{ name: t.name, avatarUrl: t.avatar_url }} />
+            <Link key={t.other_id} href={`/messages/${t.username}`} className={`relative flex items-center gap-3 px-4 py-3.5 transition hover:bg-white/[0.04] ${t.unread ? "bg-brand-500/[0.06]" : ""}`}>
+              {t.unread > 0 && <span className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-brand-400" aria-hidden />}
+              <Avatar user={{ name: t.name, avatarUrl: t.avatar_url }} size={44} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className={t.unread ? "font-semibold" : "font-medium"}>{t.name}</p>
-                  <span className="text-xs text-zinc-400">{timeAgo(t.created_at)}</span>
+                  <p className={`truncate text-[15px] text-white ${t.unread ? "font-semibold" : "font-medium"}`}>{t.name}</p>
+                  <span className="ml-auto shrink-0 text-xs text-zinc-500">{timeAgo(t.created_at)}</span>
                 </div>
-                <p className={`truncate text-sm ${t.unread ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-500"}`}>
-                  {t.from_me && "You: "}{t.body}
+                <p className={`truncate text-sm ${t.unread ? "text-zinc-100" : "text-zinc-500"}`}>
+                  {t.from_me && "You: "}{t.body || "📷 Photo"}
                 </p>
               </div>
-              {t.unread > 0 && <span className="rounded-full bg-brand-600 px-2 text-xs text-white">{t.unread}</span>}
+              {t.unread > 0 && <span className="min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}
             </Link>
           ))}
         </div>

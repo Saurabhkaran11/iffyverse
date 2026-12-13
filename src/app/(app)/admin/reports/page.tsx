@@ -76,7 +76,7 @@ export default async function ModerationPage() {
               </div>
               <p className="text-sm"><b>Reason:</b> {r.reason}</p>
               <blockquote className="whitespace-pre-wrap break-words rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-800/60">
-                {p.href ? <Link href={p.href} className="text-brand-600 hover:underline">{p.text}</Link> : p.text}
+                {p.href ? <Link href={p.href} className="text-brand-300 hover:underline">{p.text}</Link> : p.text}
               </blockquote>
               <div className="flex flex-wrap gap-2">
                 <form action={dismissReport.bind(null, r.id)}><button className="btn-secondary text-xs">Dismiss</button></form>

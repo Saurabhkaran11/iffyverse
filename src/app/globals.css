@@ -1,47 +1,164 @@
 @import "tailwindcss";
 
+/* iffyverse is a dark, cinematic product: the `dark:` variant always applies (html has class="dark"). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Design tokens (see docs/DESIGN_SYSTEM.md)
+   ───────────────────────────────────────────────────────────────────────────── */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Neutrals: "midnight". Replaces Tailwind's zinc so every existing zinc-* class adopts the identity.
+     500 is the secondary-text step and meets WCAG AA (≥4.5:1) on 900/950 surfaces. */
+  --color-zinc-50: #f5f5fb;
+  --color-zinc-100: #e9e9f4;
+  --color-zinc-200: #d3d4e6;
+  --color-zinc-300: #b4b5cf;
+  --color-zinc-400: #a0a1bf;
+  --color-zinc-500: #8a8bab;
+  --color-zinc-600: #5f607f;
+  --color-zinc-700: #34354f;
+  --color-zinc-800: #1f2035;
+  --color-zinc-900: #13142a;
+  --color-zinc-950: #08081a;
+
+  /* Brand: electric violet */
   --color-brand-50: #f5f3ff;
   --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
   --color-brand-500: #8b5cf6;
   --color-brand-600: #7c3aed;
   --color-brand-700: #6d28d9;
+  --color-brand-800: #5b21b6;
+  --color-brand-900: #4c1d95;
+  --color-brand-950: #2e1065;
+
+  /* Accents: used sparingly (secondary actions, highlights, data) */
+  --color-signal: #22d3ee; /* cyan */
+  --color-signal-strong: #3b82f6; /* blue */
+  --color-blush: #f472b6; /* pink */
+  --color-lilac: #c4b5fd; /* lavender */
+
+  /* Radius, elevation, motion */
+  --radius-card: 1.25rem;
+  --radius-control: 0.875rem;
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --shadow-raised: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -20px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 0 1px rgb(139 92 246 / 0.35), 0 10px 30px -10px rgb(139 92 246 / 0.55);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-up: fade-up 400ms var(--ease-out-soft) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --content-max: 72rem;
+}
+
+html {
+  background: var(--color-zinc-950);
 }
 
 body {
-  @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  @apply bg-zinc-950 text-zinc-100;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  /* Faint cinematic light from above; fixed so it doesn't scroll. */
+  background-image:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(124 58 237 / 0.16), transparent 60%),
+    radial-gradient(50rem 26rem at 95% -5%, rgb(34 211 238 / 0.08), transparent 60%);
+  background-attachment: fixed;
 }
 
+::selection {
+  background: rgb(139 92 246 / 0.45);
+  color: white;
+}
+
+/* One focus style for everything that can be focused with a keyboard. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Components
+   ───────────────────────────────────────────────────────────────────────────── */
 @utility input {
-  @apply w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-900;
+  @apply w-full rounded-[var(--radius-control)] border border-white/10 bg-zinc-950/60 px-3.5 py-2.5 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium transition duration-150 select-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
 }
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-[0_1px_0_0_rgb(255_255_255/0.2)_inset,0_8px_20px_-8px_rgb(124_58_237/0.7)] hover:from-brand-400 hover:to-brand-600;
 }
 @utility btn-secondary {
-  @apply btn border border-zinc-300 bg-white hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800;
+  @apply btn border border-white/10 bg-white/[0.04] text-zinc-100 hover:border-white/20 hover:bg-white/[0.08];
 }
 @utility btn-ghost {
-  @apply btn hover:bg-zinc-100 dark:hover:bg-zinc-800;
+  @apply btn text-zinc-300 hover:bg-white/[0.06] hover:text-white;
 }
 @utility card {
-  @apply rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900;
+  @apply rounded-[var(--radius-card)] border border-white/[0.07] bg-zinc-900/70 p-4 shadow-[var(--shadow-card)] backdrop-blur-sm;
+}
+@utility card-interactive {
+  @apply card transition duration-200 hover:-translate-y-0.5 hover:border-brand-500/40 hover:shadow-[var(--shadow-raised)] motion-reduce:hover:translate-y-0;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300;
+  @apply mb-1.5 block text-sm font-medium text-zinc-300;
+}
+@utility eyebrow {
+  @apply text-[11px] font-semibold tracking-[0.14em] text-zinc-400 uppercase;
+}
+@utility chip {
+  @apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-sm text-zinc-300 transition hover:border-white/20 hover:text-white;
+}
+@utility chip-active {
+  @apply chip border-brand-500/60 bg-brand-500/15 text-white;
+}
+@utility text-gradient {
+  @apply bg-gradient-to-r from-brand-300 via-brand-400 to-signal bg-clip-text text-transparent;
+}
+/* Large cinematic panel used for page heroes (Feed welcome, Studio, Explore). */
+@utility hero {
+  @apply relative overflow-hidden rounded-[1.75rem] border border-white/[0.08] p-6 shadow-[var(--shadow-raised)] md:p-8;
+  background:
+    radial-gradient(40rem 20rem at 0% 0%, rgb(124 58 237 / 0.45), transparent 60%),
+    radial-gradient(30rem 18rem at 100% 100%, rgb(34 211 238 / 0.22), transparent 60%),
+    linear-gradient(180deg, #16173a 0%, #0d0e24 100%);
+}
+@utility media {
+  @apply overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-950;
+}
+@utility skeleton {
+  @apply animate-shimmer rounded-xl bg-[linear-gradient(90deg,rgb(255_255_255/0.04)_0%,rgb(255_255_255/0.09)_50%,rgb(255_255_255/0.04)_100%)] bg-[length:200%_100%];
 }
 
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
 @keyframes slowzoom {
   from { transform: scale(1); }
   to { transform: scale(1.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

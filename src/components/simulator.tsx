@@ -79,6 +79,7 @@ export function Simulator({
   const [frame, setFrame] = useState<Blob | null>(null);
   const [lowRes, setLowRes] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -144,31 +145,71 @@ export function Simulator({
     }
   }
 
+  async function pickFile(f: File | undefined, input?: HTMLInputElement) {
+    setError(null);
+    setFrame(null);
+    setPreview(null);
+    if (!f) return;
+    if (!f.type.startsWith("image/")) {
+      setError("Please choose a photo (JPEG, PNG, HEIC or WebP).");
+      return;
+    }
+    try {
+      const blob = await toPan2Frame(f);
+      const probe = await createImageBitmap(f).catch(() => null);
+      setLowRes(!!probe && (probe.width < 640 || probe.height < 360));
+      probe?.close();
+      setFrame(blob);
+      setPreview(URL.createObjectURL(blob));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't read that image.");
+      if (input) input.value = "";
+    }
+  }
+
   return (
-    <div className="space-y-4">
-      <form onSubmit={submit} className="card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-5">
+      <form onSubmit={submit} className="hero space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-semibold">What-if Simulator</h2>
-            <p className="text-sm text-zinc-500">Upload a starting frame, ask &ldquo;what if…&rdquo;, and PAN 2 simulates what happens next.</p>
+            <p className="eyebrow text-brand-200">PAN 2 world model</p>
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">What-if Simulator</h2>
+            <p className="mt-1 text-sm text-zinc-300">1. Upload a starting photo · 2. Ask &ldquo;what if…&rdquo; · 3. Watch what happens next.</p>
           </div>
           <Badge className={pan2Connected ? "" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}>
             {pan2Connected ? "PAN 2 connected" : "Demo mode"}
           </Badge>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-[280px_1fr]">
+        <div className="grid gap-5 md:grid-cols-2">
           <label
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              pickFile(e.dataTransfer.files?.[0]);
+            }}
             className={cn(
-              "flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed text-center text-sm text-zinc-500 transition hover:border-brand-500",
-              preview ? "border-transparent" : "border-zinc-300 dark:border-zinc-700",
+              "group relative flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-2xl border text-center text-sm transition",
+              preview ? "border-white/10" : "border-dashed border-white/20 bg-black/25 hover:border-brand-400/70 hover:bg-brand-500/[0.06]",
+              dragging && "border-brand-400 bg-brand-500/10",
             )}
           >
             {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="Starting frame" className="h-full w-full object-cover" />
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={preview} alt="Starting frame" className="h-full w-full object-cover" />
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur transition group-hover:opacity-100">Change photo</span>
+              </>
             ) : (
-              <span className="px-4">Click to choose a starting photo<br /><span className="text-xs">Any size · landscape works best</span></span>
+              <span className="flex max-w-full flex-col items-center px-4 text-center text-zinc-400">
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-brand-500/30 bg-brand-500/15 text-brand-200" aria-hidden>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                </span>
+                <span className="font-medium text-white">Drop a photo or click to upload</span>
+                <span className="mt-1 text-xs text-balance">JPEG, PNG or HEIC, any size. We crop it to 16:9.</span>
+              </span>
             )}
             <input
               ref={fileRef}
@@ -176,24 +217,7 @@ export function Simulator({
               accept="image/*"
               className="sr-only"
               aria-label="Starting image"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                setError(null);
-                setFrame(null);
-                setPreview(null);
-                if (!f) return;
-                try {
-                  const blob = await toPan2Frame(f);
-                  const probe = await createImageBitmap(f).catch(() => null);
-                  setLowRes(!!probe && (probe.width < 640 || probe.height < 360));
-                  probe?.close();
-                  setFrame(blob);
-                  setPreview(URL.createObjectURL(blob));
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Couldn't read that image.");
-                  e.target.value = "";
-                }
-              }}
+              onChange={(e) => pickFile(e.target.files?.[0], e.target)}
             />
           </label>
           {preview && (
@@ -210,12 +234,12 @@ export function Simulator({
                 onChange={(e) => setWhatIf(e.target.value)}
                 rows={3}
                 maxLength={500}
-                className="input"
+                className="input bg-black/30 text-[15px]"
                 placeholder="…the glass tips over the edge of the table?"
               />
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((ex) => (
-                  <button key={ex.text} type="button" onClick={() => setWhatIf(ex.text)} title={ex.text} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 hover:bg-brand-100 hover:text-brand-700 dark:bg-zinc-800 dark:text-zinc-400">
+                  <button key={ex.text} type="button" onClick={() => setWhatIf(ex.text)} title={ex.text} aria-pressed={whatIf === ex.text} className={cn(whatIf === ex.text ? "chip-active" : "chip", "min-h-7 max-w-full truncate px-2.5 text-xs")}>
                     <span className="font-medium">{ex.tag}:</span> {ex.text}
                   </button>
                 ))}
@@ -223,7 +247,7 @@ export function Simulator({
             </div>
             <div>
               <label htmlFor="seconds" className="label">Length: {seconds} seconds</label>
-              <input id="seconds" type="range" min={5} max={20} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-brand-600" />
+              <input id="seconds" type="range" min={5} max={20} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-brand-500" />
               <p className="mt-1 text-xs text-zinc-500">Tip: one or two actions for 5–8 seconds; a sequence of events for 15–20.</p>
             </div>
           </div>
@@ -235,9 +259,20 @@ export function Simulator({
           </p>
         )}
         <FormError message={error} />
-        <button className="btn-primary" disabled={busy || whatIf.trim().length < 3 || !preview}>
-          {busy ? "Planning the simulation…" : "Simulate"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-primary min-h-12 px-6 text-[15px]" disabled={busy || whatIf.trim().length < 3 || !preview}>
+            {busy ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />
+                Planning the simulation…
+              </>
+            ) : (
+              <>✦ Simulate</>
+            )}
+          </button>
+          {!preview && <span className="text-xs text-zinc-400">Add a photo to start.</span>}
+          {preview && whatIf.trim().length < 3 && <span className="text-xs text-zinc-400">Now describe what changes.</span>}
+        </div>
       </form>
 
       {sims.map((s) => (
@@ -305,13 +340,13 @@ function SimulationCard({
         <span className="ml-auto">{timeAgo(sim.createdAt)}</span>
       </div>
       {sim.parentId && (
-        <p className="text-xs text-brand-600">
+        <p className="text-xs text-brand-300">
           ↳ Continues from the end of {parentWhatIf ? <>&ldquo;{parentWhatIf.replace(/^what if\s*/i, "")}&rdquo;</> : "an earlier simulation"}
         </p>
       )}
       <p className="font-medium">What if {sim.whatIf.replace(/^what if\s*/i, "")}</p>
 
-      <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900">
+      <div className="media relative aspect-video">
         {sim.videoUrl ? (
           <video src={sim.videoUrl} controls playsInline loop className="h-full w-full object-contain" poster={sim.imageUrl} />
         ) : (
@@ -323,8 +358,9 @@ function SimulationCard({
               className={cn("h-full w-full object-contain", (sim.mode === "demo" || sim.status === "rendering") && "animate-[slowzoom_10s_ease-in-out_infinite_alternate]")}
             />
             {(sim.status === "queued" || sim.status === "rendering") && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm text-white">
-                <span className="animate-pulse">{sim.status === "queued" ? "Waiting for a GPU…" : "Simulating…"}</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/50 text-sm text-white backdrop-blur-[2px]" role="status">
+                <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-brand-300" aria-hidden />
+                <span>{sim.status === "queued" ? "Waiting for a GPU…" : "PAN 2 is simulating — this can take a minute or two"}</span>
               </div>
             )}
           </>
@@ -334,14 +370,14 @@ function SimulationCard({
 
       {caption.events?.length ? (
         <div>
-          <button className="text-sm text-brand-600 hover:underline" onClick={() => setShowPlan((v) => !v)}>
+          <button className="text-sm text-brand-300 hover:underline" onClick={() => setShowPlan((v) => !v)}>
             {showPlan ? "Hide" : "Show"} simulation plan ({caption.events.length} events)
           </button>
           {showPlan && (
             <ol className="mt-2 space-y-2 border-l-2 border-brand-200 pl-4 text-sm dark:border-brand-700/50">
               {caption.events.map((e) => (
                 <li key={e.event_index}>
-                  <span className="font-mono text-xs text-brand-600">{timeLabel(e.time_range_sec)}</span> {e.event_description}
+                  <span className="font-mono text-xs text-brand-300">{timeLabel(e.time_range_sec)}</span> {e.event_description}
                   {cameraLabel(e.camera_motion) && <span className="text-xs text-zinc-500"> · camera: {cameraLabel(e.camera_motion)}</span>}
                 </li>
               ))}

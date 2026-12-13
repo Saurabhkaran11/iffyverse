@@ -137,7 +137,7 @@ export function Notes({ projectId, notes }: { projectId: string; notes: Note[] }
               <div className="flex items-start justify-between gap-2">
                 <h4 className="font-semibold">{n.title}</h4>
                 <div className="flex shrink-0 gap-2 text-xs">
-                  <button className="text-brand-600 hover:underline" onClick={() => setEditing(n.id)}>Edit</button>
+                  <button className="text-brand-300 hover:underline" onClick={() => setEditing(n.id)}>Edit</button>
                   <button
                     className="text-zinc-400 hover:text-red-600"
                     onClick={() => confirm("Delete this note?") && start(() => deleteNote(projectId, n.id))}

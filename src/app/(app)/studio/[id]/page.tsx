@@ -39,16 +39,17 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
   const sims = await Promise.all(simRows.map(refreshSimulation));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-8">
       <div>
-        <Link href="/studio" className="text-sm text-zinc-500 hover:underline">← All universes</Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+        <Link href="/studio" className="text-sm text-zinc-400 hover:text-white">← All universes</Link>
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">{universe.name}</h1>
-            {universe.description && <p className="mt-1 max-w-xl text-sm text-zinc-500">{universe.description}</p>}
+            <p className="eyebrow">Universe</p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">{universe.name}</h1>
+            {universe.description && <p className="mt-1.5 max-w-xl text-[15px] text-zinc-400">{universe.description}</p>}
           </div>
           <form action={deleteUniverse.bind(null, universe.id)}>
-            <ConfirmSubmit message="Delete this universe and all its creations?" className="btn-ghost text-sm text-red-600">
+            <ConfirmSubmit message="Delete this universe and all its creations?" className="btn-ghost text-sm text-red-300 hover:text-red-200">
               Delete universe
             </ConfirmSubmit>
           </form>
@@ -58,12 +59,12 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
       <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} />
 
       <div>
-        <h2 className="mb-2 text-lg font-semibold">Story writer</h2>
+        <h2 className="mb-3 text-xl font-semibold tracking-tight text-white">Story writer</h2>
         <Generator universeId={universe.id} enabled={aiEnabled()} />
       </div>
 
       <section className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Canon ({items.length})</h2>
+        <h2 className="eyebrow">Canon ({items.length})</h2>
         {items.length === 0 && <p className="text-sm text-zinc-500">Nothing here yet. Generate your first creation above.</p>}
         {items.map((c) => (
           <article key={c.id} className="card">

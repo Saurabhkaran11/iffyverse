@@ -4,7 +4,7 @@ import { db, projectInvites, projectMembers, projects, tasks, users } from "@/db
 import { respondToInvite } from "@/app/actions/work";
 import { requireUser } from "@/lib/auth";
 import { ProjectForm } from "@/components/work-forms";
-import { PageHeader } from "@/components/ui";
+import { Avatar, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Workspace" };
 
@@ -16,6 +16,7 @@ export default async function WorkPage() {
       name: projects.name,
       description: projects.description,
       ownerId: projects.ownerId,
+      members: sql<{ name: string; avatarUrl: string | null }[]>`(select coalesce(json_agg(json_build_object('name', u.name, 'avatarUrl', u.avatar_url)), '[]') from (select x.name, x.avatar_url from users x where x.id = ${projects.ownerId} or x.id in (select pm.user_id from ${projectMembers} pm where pm.project_id = ${projects.id}) limit 5) u)`,
       total: sql<number>`(select count(*)::int from ${tasks} where ${tasks.projectId} = ${projects.id})`,
       done: sql<number>`(select count(*)::int from ${tasks} where ${tasks.projectId} = ${projects.id} and ${tasks.status} = 'done')`,
     })
@@ -56,16 +57,23 @@ export default async function WorkPage() {
           {list.map((p) => {
             const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
             return (
-              <Link key={p.id} href={`/work/${p.id}`} className="card block transition hover:border-brand-500">
+              <Link key={p.id} href={`/work/${p.id}`} className="card-interactive block">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-semibold">{p.name}</h3>
                   {p.ownerId !== user.id && <span className="text-xs text-zinc-500">Shared with you</span>}
                 </div>
                 {p.description && <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{p.description}</p>}
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                  <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Tasks done">
+                  <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-signal" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-1 text-xs text-zinc-500">{p.done}/{p.total} tasks done</p>
+                <div className="mt-3 flex items-center justify-between">
+                  <div className="flex -space-x-2">
+                    {p.members.map((m, i) => (
+                      <span key={i} className="rounded-full ring-2 ring-zinc-900"><Avatar user={m} size={24} /></span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-zinc-500">{p.done}/{p.total} tasks done</p>
+                </div>
               </Link>
             );
           })}

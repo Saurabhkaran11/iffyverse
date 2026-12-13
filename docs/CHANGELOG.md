@@ -1,5 +1,20 @@
 # Implementation changelog
 
+## Visual redesign (Dec 13 2026)
+
+- New dark "midnight" identity: violet primary, cyan secondary, blush accents; centralized tokens in `globals.css` (see `docs/DESIGN_SYSTEM.md`).
+- New logo, app shell, sidebar, mobile header and bottom nav (Studio pill).
+- Feed: welcome hero, "Now playing" clip rail, creators-to-follow rail, richer post cards with share and overflow menu.
+- Explore: search hero, type filters, featured creators, masonry media grid with in-place viewer.
+- Studio: hero, large drag-and-drop upload, honest planning/rendering states, universe cards with cover frames.
+- Market: hero, category chips, cinematic listing cards with price badges; restyled listing detail.
+- Profiles: cover, larger avatar, stats, Posts / Clips & photos tabs, actions in an overflow menu.
+- Messages: unread highlighting, gradient bubbles, animated typing indicator.
+- Notifications: All / Social / Messages / Work filters and type icons.
+- Work: gradient progress bar and collaborator avatars.
+- Landing, auth and legal pages restyled. Violet link text raised to WCAG AA contrast.
+- No routes, APIs, data or features removed. No new dependencies.
+
 ## 2026-12-13 — second pass: moderation, richer chat, feed/market/work features
 
 ### Moderation

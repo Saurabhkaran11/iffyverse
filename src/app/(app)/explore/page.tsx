@@ -1,66 +1,133 @@
 import Link from "next/link";
-import { desc, ilike, ne, or, and } from "drizzle-orm";
-import { db, users } from "@/db";
+import { and, desc, ilike, ne, or, sql } from "drizzle-orm";
+import { db, follows, posts, users } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { getPosts } from "@/lib/queries";
+import { getPosts, mediaPostsFilter, suggestedCreators } from "@/lib/queries";
 import { PostCard } from "@/components/post-card";
-import { Avatar, EmptyState, PageHeader } from "@/components/ui";
+import { CreatorCard, MediaGrid } from "@/components/discover";
+import { FollowButton } from "@/components/follow-button";
+import { Avatar, EmptyState } from "@/components/ui";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Explore" };
 
+const TYPES = [
+  { id: "all", label: "All" },
+  { id: "video", label: "▶ PAN 2 clips" },
+  { id: "image", label: "Photos" },
+  { id: "creators", label: "Creators" },
+] as const;
+
 export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
   const user = await requireUser();
-  const { q } = await searchParams;
-  const query = typeof q === "string" ? q.trim() : "";
+  const sp = await searchParams;
+  const query = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
+  const type = (TYPES.find((t) => t.id === sp.type)?.id ?? "all") as (typeof TYPES)[number]["id"];
   const like = `%${query.replace(/[%_]/g, "")}%`;
 
-  const people = await db
-    .select({ id: users.id, name: users.name, username: users.username, avatarUrl: users.avatarUrl, bio: users.bio })
-    .from(users)
-    .where(query ? and(ne(users.id, user.id), or(ilike(users.name, like), ilike(users.username, like))) : ne(users.id, user.id))
-    .orderBy(desc(users.createdAt))
-    .limit(query ? 30 : 8);
+  const showPeople = !!query || type === "creators";
+  const people = showPeople
+    ? await db
+        .select({
+          id: users.id,
+          name: users.name,
+          username: users.username,
+          avatarUrl: users.avatarUrl,
+          bio: users.bio,
+          following: sql<boolean>`exists(select 1 from ${follows} where ${follows.followerId} = ${user.id} and ${follows.followingId} = ${users.id})`,
+        })
+        .from(users)
+        .where(and(ne(users.id, user.id), sql`${users.suspendedAt} is null`, query ? or(ilike(users.name, like), ilike(users.username, like), ilike(users.bio, like)) : undefined))
+        .orderBy(desc(users.createdAt))
+        .limit(40)
+    : [];
+  const featured = showPeople ? [] : await suggestedCreators(user.id, 8);
+  const media = type === "creators" ? [] : await getPosts(user.id, and(mediaPostsFilter(type === "all" ? "all" : type), query ? ilike(posts.body, like) : undefined), 30);
+  const textPosts = type === "all" ? await getPosts(user.id, and(sql`${posts.videoUrl} is null and ${posts.imageUrl} is null`, query ? ilike(posts.body, like) : undefined), 10) : [];
 
-  const posts = query ? [] : await getPosts(user.id, undefined, 30);
+  const href = (t: string) => `/explore?${new URLSearchParams({ ...(query && { q: query }), ...(t !== "all" && { type: t }) })}`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title="Explore" subtitle="Discover people and what everyone's posting." />
-      <form className="flex gap-2">
-        <input name="q" defaultValue={query} className="input" placeholder="Search people by name or username" aria-label="Search people" />
-        <button className="btn-primary">Search</button>
-      </form>
-
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-          {query ? `People matching “${query}”` : "New members"}
-        </h2>
-        {people.length === 0 ? (
-          <p className="text-sm text-zinc-500">No people found.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {people.map((p) => (
-              <Link key={p.id} href={`/u/${p.username}`} className="card flex items-center gap-3 transition hover:border-brand-500">
-                <Avatar user={p} />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{p.name}</p>
-                  <p className="truncate text-sm text-zinc-500">@{p.username}</p>
-                  {p.bio && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{p.bio}</p>}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+    <div className="mx-auto max-w-6xl space-y-8">
+      <section className="hero">
+        <p className="eyebrow text-brand-200">Explore</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white md:text-4xl">Discover other possibilities</h1>
+        <p className="mt-2 max-w-lg text-[15px] text-zinc-300">Simulations, photos and the creators behind them.</p>
+        <form className="mt-6 flex max-w-xl gap-2" role="search">
+          {type !== "all" && <input type="hidden" name="type" value={type} />}
+          <label htmlFor="explore-q" className="sr-only">Search creators and posts</label>
+          <input id="explore-q" name="q" defaultValue={query} className="input bg-black/30" placeholder="Search creators, clips and posts" />
+          <button className="btn-primary">Search</button>
+        </form>
       </section>
 
-      {!query && (
-        <section className="space-y-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Latest posts</h2>
-          {posts.length === 0 ? (
-            <EmptyState title="No posts yet" body="Be the first to post something." href="/feed" cta="Write a post" />
+      <nav aria-label="Filter" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        {TYPES.map((t) => (
+          <Link key={t.id} href={href(t.id)} aria-current={type === t.id ? "page" : undefined} className={cn(type === t.id ? "chip-active" : "chip", "shrink-0")}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {featured.length > 0 && (
+        <section aria-labelledby="featured" className="space-y-3">
+          <h2 id="featured" className="eyebrow">Featured creators</h2>
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:px-0">
+            {featured.map((c) => (
+              <div key={c.id} className="card w-56 shrink-0 snap-start text-center">
+                <Link href={`/u/${c.username}`} className="flex flex-col items-center">
+                  <Avatar user={c} size={56} />
+                  <p className="mt-3 truncate text-sm font-semibold text-white">{c.name}</p>
+                  <p className="truncate text-xs text-zinc-500">@{c.username}</p>
+                  <p className="mt-2 line-clamp-2 h-8 text-xs text-zinc-400">{c.bio || (c.postCount ? `${c.postCount} post${c.postCount === 1 ? "" : "s"}` : "New creator")}</p>
+                </Link>
+                <div className="mt-3"><FollowButton targetId={c.id} following={false} compact /></div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {showPeople && (
+        <section aria-labelledby="people" className="space-y-3">
+          <h2 id="people" className="eyebrow">{query ? `Creators matching “${query}”` : "All creators"}</h2>
+          {people.length === 0 ? (
+            <p className="text-sm text-zinc-400">No creators found.</p>
           ) : (
-            posts.map((p) => <PostCard key={p.id} post={p} viewerId={user.id} />)
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {people.map((p) => (
+                <div key={p.id} className="card">
+                  <CreatorCard creator={p}>
+                    <FollowButton targetId={p.id} following={p.following} compact />
+                  </CreatorCard>
+                </div>
+              ))}
+            </div>
           )}
+        </section>
+      )}
+
+      {type !== "creators" && (
+        <section aria-labelledby="media" className="space-y-3">
+          <h2 id="media" className="eyebrow">{type === "video" ? "PAN 2 simulations" : type === "image" ? "Photos" : "Trending visuals"}</h2>
+          {media.length === 0 ? (
+            <EmptyState
+              icon="▶"
+              title={query ? "Nothing matches that search" : "No clips shared yet"}
+              body="Simulations shared from Studio and photo posts appear here."
+              href="/studio"
+              cta="Create a simulation"
+            />
+          ) : (
+            <MediaGrid posts={media} viewerId={user.id} />
+          )}
+        </section>
+      )}
+
+      {textPosts.length > 0 && (
+        <section aria-labelledby="conversations" className="mx-auto max-w-2xl space-y-4">
+          <h2 id="conversations" className="eyebrow">Latest conversations</h2>
+          {textPosts.map((p) => <PostCard key={p.id} post={p} viewerId={user.id} />)}
         </section>
       )}
     </div>

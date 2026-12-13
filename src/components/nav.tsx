@@ -61,7 +61,11 @@ export function useBadges(initial: Badges) {
 
 function Count({ n }: { n: number }) {
   if (n <= 0) return null;
-  return <span className="ml-auto rounded-full bg-brand-600 px-1.5 text-xs text-white" aria-label={`${n} unread`}>{n > 99 ? "99+" : n}</span>;
+  return (
+    <span className="ml-auto min-w-5 rounded-full bg-brand-500 px-1.5 text-center text-[11px] leading-5 font-semibold text-white shadow-[0_0_12px_rgb(139_92_246/0.6)]" aria-label={`${n} unread`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
 }
 
 export const NAV = [
@@ -96,10 +100,11 @@ export function SideNav({ initial }: { initial: Badges }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-              active ? "bg-brand-100 text-brand-700 dark:bg-brand-700/30 dark:text-brand-100" : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800",
+              "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+              active ? "bg-white/[0.06] text-white" : "text-zinc-400 hover:bg-white/[0.04] hover:text-white",
             )}
           >
+            {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-gradient-to-b from-brand-400 to-signal" aria-hidden />}
             <Icon name={item.icon} />
             {item.label}
             {item.icon === "messages" && <Count n={badges.messages} />}
@@ -115,21 +120,32 @@ export function BottomNav({ initial }: { initial: Badges }) {
   const path = usePathname();
   const { messages: unread } = useBadges(initial);
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-white/[0.06] bg-zinc-950/85 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
       {NAV.map((item) => {
         const active = path.startsWith(item.href);
+        const studio = item.icon === "studio";
         return (
           <Link
             key={item.href}
             href={item.href}
-            aria-label={item.label}
             aria-current={active ? "page" : undefined}
-            className={cn("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]", active ? "text-brand-600" : "text-zinc-500")}
+            className={cn(
+              "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium",
+              active ? "text-white" : "text-zinc-500",
+            )}
           >
-            <Icon name={item.icon} />
+            <span
+              className={cn(
+                "flex items-center justify-center rounded-xl transition",
+                studio ? "h-8 w-11 bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_16px_-6px_rgb(139_92_246/0.9)]" : "h-7 w-10",
+                active && !studio && "bg-white/[0.08]",
+              )}
+            >
+              <Icon name={item.icon} />
+            </span>
             {item.label}
             {item.icon === "messages" && unread > 0 && (
-              <span className="absolute right-1/4 top-1 h-2 w-2 rounded-full bg-brand-600" />
+              <span className="absolute right-[22%] top-2 h-2 w-2 rounded-full bg-brand-400 ring-2 ring-zinc-950" aria-label={`${unread} unread`} />
             )}
           </Link>
         );
@@ -142,9 +158,9 @@ export function BottomNav({ initial }: { initial: Badges }) {
 export function BellLink({ initial }: { initial: Badges }) {
   const { notifications } = useBadges(initial);
   return (
-    <Link href="/notifications" aria-label={`Notifications${notifications ? `, ${notifications} unread` : ""}`} className="relative p-1 text-zinc-600 dark:text-zinc-300">
+    <Link href="/notifications" aria-label={`Notifications${notifications ? `, ${notifications} unread` : ""}`} className="relative flex h-10 w-10 items-center justify-center rounded-full text-zinc-300 hover:bg-white/[0.06]">
       <Icon name="bell" />
-      {notifications > 0 && <span className="absolute right-0 top-0 h-2 w-2 rounded-full bg-brand-600" />}
+      {notifications > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-brand-400 ring-2 ring-zinc-950" />}
     </Link>
   );
 }

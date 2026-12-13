@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
-      <Link href="/" className="text-xl font-bold tracking-tight">
-        iffy<span className="text-brand-600">verse</span>
+      <Link href="/" aria-label="iffyverse home">
+        <Logo />
       </Link>
-      <article className="mt-8 space-y-4 text-[15px] leading-relaxed [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc">
+      <article className="mt-8 space-y-4 text-[15px] leading-relaxed text-zinc-300 [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:text-white [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-white [&_a]:text-brand-300 [&_li]:ml-5 [&_li]:list-disc">
         {children}
       </article>
       <LegalFooter />

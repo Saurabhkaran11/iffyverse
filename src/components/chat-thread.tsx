@@ -188,7 +188,7 @@ export function ChatThread({
         {presence?.online && <span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden />}
         {presenceLabel(presence)}
       </p>
-      <div className="card flex flex-1 flex-col overflow-y-auto" aria-live="polite" aria-label={`Conversation with ${otherName}`}>
+      <div className="card flex flex-1 flex-col overflow-y-auto bg-zinc-950/40 p-4 md:p-5" aria-live="polite" aria-label={`Conversation with ${otherName}`}>
         <div className="space-y-2">
           {hasMore && (
             <div className="text-center">
@@ -203,18 +203,18 @@ export function ChatThread({
             return (
               <div key={m.id} className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
                 {m.listingId && m.listingTitle && (
-                  <Link href={`/market/${m.listingId}`} className="mb-0.5 text-xs text-brand-600 hover:underline">
+                  <Link href={`/market/${m.listingId}`} className="mb-0.5 text-xs text-brand-300 hover:underline">
                     Re: {m.listingTitle}
                   </Link>
                 )}
                 {m.imageUrl && (
                   <a href={m.imageUrl} target="_blank" rel="noopener noreferrer" className="mb-1 block max-w-[70%]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={m.imageUrl} alt={mine ? "Photo you sent" : `Photo from ${otherName}`} className="max-h-72 rounded-2xl border border-zinc-200 dark:border-zinc-700" loading="lazy" />
+                    <img src={m.imageUrl} alt={mine ? "Photo you sent" : `Photo from ${otherName}`} className="max-h-72 rounded-2xl border border-white/10" loading="lazy" />
                   </a>
                 )}
                 {m.body && (
-                  <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm", mine ? "bg-brand-600 text-white" : "bg-zinc-100 dark:bg-zinc-800")}>
+                  <div className={cn("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm", mine ? "rounded-br-md bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_16px_-8px_rgb(124_58_237/0.8)]" : "rounded-bl-md border border-white/[0.06] bg-zinc-800 text-zinc-100")}>
                     {m.body}
                   </div>
                 )}
@@ -243,7 +243,14 @@ export function ChatThread({
             </div>
           ))}
           {otherTyping && (
-            <p className="text-xs italic text-zinc-500" aria-live="polite">{otherName} is typing…</p>
+            <p className="flex items-center gap-2 text-xs text-zinc-400" aria-live="polite">
+              <span className="inline-flex gap-0.5 rounded-full border border-white/[0.06] bg-zinc-800 px-2.5 py-2" aria-hidden>
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.2s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:-0.1s]" />
+                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-400" />
+              </span>
+              {otherName} is typing…
+            </p>
           )}
           <div ref={bottomRef} />
         </div>

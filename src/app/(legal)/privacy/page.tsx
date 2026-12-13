@@ -29,7 +29,7 @@ export default function Privacy() {
         <li>Block people and report content from their profile or the item itself.</li>
       </ul>
       <h2>Contact</h2>
-      <p>{SUPPORT_EMAIL ? <>Email <a className="text-brand-600 underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</> : "Privacy requests: use the Report button on your own profile with the subject \"privacy\"."}</p>
+      <p>{SUPPORT_EMAIL ? <>Email <a className="text-brand-300 underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</> : "Privacy requests: use the Report button on your own profile with the subject \"privacy\"."}</p>
     </>
   );
 }

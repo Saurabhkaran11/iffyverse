@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, notifications, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { markAllRead } from "@/app/actions/notifications";
@@ -17,8 +17,28 @@ const TEXT = {
   project_invite: "invited you to a project",
 } as const;
 
-export default async function NotificationsPage() {
+const CATEGORIES = {
+  all: { label: "All", types: null },
+  social: { label: "Social", types: ["follow", "like", "comment"] },
+  messages: { label: "Messages", types: ["message"] },
+  work: { label: "Work", types: ["project_member", "project_invite"] },
+} as const;
+type Category = keyof typeof CATEGORIES;
+
+const ICON: Record<keyof typeof TEXT, string> = {
+  follow: "＋",
+  like: "♥",
+  comment: "💬",
+  message: "✉",
+  project_member: "✓",
+  project_invite: "◆",
+};
+
+export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   const user = await requireUser();
+  const sp = await searchParams;
+  const cat: Category = typeof sp.type === "string" && sp.type in CATEGORIES ? (sp.type as Category) : "all";
+  const types = CATEGORIES[cat].types;
   const rows = await db
     .select({
       id: notifications.id,
@@ -30,7 +50,7 @@ export default async function NotificationsPage() {
     })
     .from(notifications)
     .innerJoin(users, eq(users.id, notifications.actorId))
-    .where(eq(notifications.userId, user.id))
+    .where(and(eq(notifications.userId, user.id), types ? inArray(notifications.type, [...types]) : undefined))
     .orderBy(desc(notifications.createdAt))
     .limit(100);
   const unread = rows.some((r) => !r.readAt);
@@ -46,19 +66,29 @@ export default async function NotificationsPage() {
           </form>
         )}
       </div>
+      <nav aria-label="Notification types" className="flex gap-2 overflow-x-auto">
+        {(Object.keys(CATEGORIES) as Category[]).map((k) => (
+          <Link key={k} href={k === "all" ? "/notifications" : `/notifications?type=${k}`} aria-current={cat === k ? "page" : undefined} className={cn("shrink-0", cat === k ? "chip-active" : "chip")}>
+            {CATEGORIES[k].label}
+          </Link>
+        ))}
+      </nav>
       {rows.length === 0 ? (
-        <EmptyState title="You're all caught up" body="When people follow you, like or comment on your posts, or message you, it shows up here." />
+        <EmptyState icon="🔔" title={cat === "all" ? "You're all caught up" : `No ${CATEGORIES[cat].label.toLowerCase()} notifications`} body="When people follow you, like or comment on your posts, or message you, it shows up here." />
       ) : (
-        <ul className="card divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+        <ul className="card divide-y divide-white/[0.05] overflow-hidden p-0">
           {rows.map((r) => (
             <li key={r.id}>
-              <Link href={`/notifications/${r.id}`} prefetch={false} className={cn("flex items-center gap-3 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50", !r.readAt && "bg-brand-50/60 dark:bg-brand-700/10")}>
-                <Avatar user={r.actor} size={36} />
-                <p className="flex-1 text-sm">
-                  <b>{r.actor.name}</b> {TEXT[r.type]}
+              <Link href={`/notifications/${r.id}`} prefetch={false} className={cn("flex items-center gap-3 px-4 py-3.5 transition hover:bg-white/[0.04]", !r.readAt && "bg-brand-500/[0.07]")}>
+                <span className="relative">
+                  <Avatar user={r.actor} size={40} />
+                  <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-zinc-900 bg-zinc-800 text-[10px] text-brand-200" aria-hidden>{ICON[r.type]}</span>
+                </span>
+                <p className="flex-1 text-sm text-zinc-300">
+                  <b className="font-semibold text-white">{r.actor.name}</b> {TEXT[r.type]}
                   <span className="block text-xs text-zinc-500">{timeAgo(r.createdAt)}</span>
                 </p>
-                {!r.readAt && <span className="h-2 w-2 rounded-full bg-brand-600" aria-label="Unread" />}
+                {!r.readAt && <span className="h-2.5 w-2.5 rounded-full bg-brand-400 shadow-[0_0_10px_rgb(167_139_250/0.8)]" aria-label="Unread" />}
               </Link>
             </li>
           ))}

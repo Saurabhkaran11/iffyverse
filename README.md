@@ -22,6 +22,14 @@ It runs in any browser and is **installable as an app** (PWA) on iPhone, Android
 - World model: IFM [PAN 2 / FastPAN2](https://ifm.ai/pan/), hosted on [Reactor](https://reactor.inc) or self-hosted with the GPU worker in [`pan-worker/`](pan-worker/README.md)
 - File storage: [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) in production, local disk otherwise
 
+## Quick start (hackathon checklist)
+
+1. **Run it:** follow [Run it locally](#run-it-locally) below. Five commands, and you're on http://localhost:3000.
+2. **Turn on Claude:** add `ANTHROPIC_API_KEY` to `.env` ([how](#getting-each-key)).
+3. **Turn on PAN 2:** add `REACTOR_API_KEY` and `REACTOR_MODEL` to `.env` ([how](#getting-each-key)), restart, and check that Studio shows **PAN 2 connected**.
+4. **Try it:** Studio → create a universe → upload a photo → "what if…" → **Simulate**. If something fails, see [Troubleshooting](#troubleshooting).
+5. **Submit:** the project description, deck outline, demo-video script and post drafts are in [`docs/hackathon/SUBMISSION.md`](docs/hackathon/SUBMISSION.md).
+
 ## Run it locally
 
 Requirements: Node.js 20+ and PostgreSQL 14+.
@@ -76,7 +84,7 @@ PAN 2 is also open-weight, so you can run it yourself with the worker in [`pan-w
 1. **Try it without a GPU first:** start the worker with the mock backend (instructions in `pan-worker/README.md`), then set `PAN2_API_URL=http://localhost:8000` and `PAN2_API_TOKEN=` to whatever token you started it with. The full flow works, with a placeholder video.
 2. **Real model:** on a Blackwell GPU machine (B200, GB200 or B300; hackathon organizers may provide one), install the worker with `fastvideo`, generate a token with `openssl rand -hex 24`, and start it. The first start downloads `IFM/FastPAN2` from Hugging Face.
 3. Expose the worker over HTTPS (a reverse proxy, or a tunnel such as Cloudflare Tunnel or ngrok), then set `PAN2_API_URL` to that address and `PAN2_API_TOKEN` to the same token.
-4. If your hackathon gives you a hosted FastPAN2 endpoint instead, it needs a small adapter to the worker API in `pan-worker/README.md`; the app only depends on that API.
+4. Hosted FastPAN2 on Reactor is supported directly (above). Any other hosted endpoint can be connected by matching the worker API in `pan-worker/README.md`.
 
 **`BLOB_READ_WRITE_TOKEN`** (Vercel Blob)
 In your Vercel project, go to *Storage → Create → Blob* and connect it to the project. Vercel adds the variable automatically.
@@ -104,7 +112,24 @@ docker compose up -d db                     # just Postgres, for local developme
 AUTH_SECRET=$(openssl rand -base64 32) docker compose --profile app up --build   # app + database
 ```
 
-The image applies migrations on start and exposes a health check at `/api/health`. It runs on any Docker host (Fly.io, Railway, Render, a VPS).
+The image applies migrations on start and exposes a health check at `/api/health`. Uploaded images and rendered videos are kept in the `uploads` volume (`/data/uploads`). Pass the optional keys the same way as `AUTH_SECRET`, for example `ANTHROPIC_API_KEY=... REACTOR_API_KEY=... REACTOR_MODEL=... docker compose --profile app up --build`. It runs on any Docker host (Fly.io, Railway, Render, a VPS).
+
+## Troubleshooting
+
+| What you see | Why, and the fix |
+|---|---|
+| Studio shows **Demo mode** | No PAN 2 backend is set. Add `REACTOR_API_KEY` + `REACTOR_MODEL` (or `PAN2_API_URL`) to `.env` and **restart** the server; `.env` is read only at startup. |
+| "Reactor generation failed (404): Unknown model …" | `REACTOR_MODEL` is wrong. Get the exact name from the organizers or Reactor. |
+| "Reactor generation failed (400/422): …" mentioning a field | The model expects different input names. Set `REACTOR_IMAGE_FIELD`, `REACTOR_PROMPT_FIELD` or `REACTOR_SECONDS_FIELD` to match (leave `REACTOR_SECONDS_FIELD` empty to stop sending it), or add fixed inputs with `REACTOR_EXTRA_INPUT`. |
+| "Reactor generation failed (401)" | The key is wrong, revoked, or has a space or quote around it in `.env`. |
+| "Reactor is unreachable" / "The PAN 2 worker is unreachable" | Network problem, or the worker isn't running. Check the URL in the message. |
+| A simulation shows **Failed: The Reactor account is out of credits** | Top up the Reactor account or ask the organizers for more credits. |
+| **Blocked by safety filter** | Reactor's or IFM's safety filter rejected the prompt or the video. Rephrase the what-if. |
+| Simulation plan is always a plain two-step template | `ANTHROPIC_API_KEY` isn't set, so Claude isn't writing the PAN 2 caption. |
+| "You've reached the limit of N simulations per hour" | Per-user cap. Raise `SIM_HOURLY_LIMIT` (or `AI_HOURLY_LIMIT` for the story writer). |
+| Uploaded files disappear after deploying to Vercel | Vercel's disk isn't persistent. Connect a Vercel Blob store (`BLOB_READ_WRITE_TOKEN`). |
+| "Continue with Google" button is missing | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` aren't set. |
+| `npm run db:migrate` fails to connect | Postgres isn't running or `DATABASE_URL` is wrong. Start it: on a Mac with Homebrew, `brew services start postgresql@14` (use the version you installed), or `docker compose up -d db`. |
 
 ## Continuous integration
 
@@ -127,15 +152,27 @@ The image applies migrations on start and exposes a health check at `/api/health
 ```
 src/
   app/
-    (auth)/          login and signup
-    (app)/           signed-in area: feed, explore, u/[username], studio, market, messages, work, settings
-    actions/         server actions per module (auth, social, studio, market, work)
-    api/             Google OAuth routes and the streaming AI endpoint
-    manifest.ts      PWA manifest
-  components/        UI components
-  db/                Drizzle schema and client
-  lib/               auth, AI, queries and helpers
-public/              icons, service worker, offline page
-drizzle/             SQL migrations
-scripts/seed.ts      demo data
+    (auth)/              login and signup
+    (app)/               signed-in area: feed, explore, u/[username], studio, market, messages, work, settings
+    actions/             server actions per module (auth, social, studio, market, work)
+    api/
+      simulations/       start a PAN 2 simulation (POST) and poll its status (GET /[id])
+      studio/generate/   streaming Claude story writer
+      files/[name]/      serves locally stored uploads and videos (with range requests)
+      auth/google/       Google OAuth
+      health/            health check
+    manifest.ts          PWA manifest
+  components/            UI components (simulator.tsx is the What-if Simulator)
+  db/                    Drizzle schema and client
+  lib/
+    pan2.ts              PAN 2 backends: Reactor (hosted) and the self-hosted worker
+    caption.ts           Claude writes PAN 2's structured caption from the image and the what-if
+    simulations.ts       status refresh and video download for simulations
+    storage.ts           Vercel Blob or local-disk file storage
+    ai.ts, auth.ts, …    Claude client, sessions and helpers
+pan-worker/              optional self-hosted FastPAN2 service (FastAPI + FastVideo, mock mode for testing)
+docs/hackathon/          submission kit: description, deck outline, demo script, post drafts
+public/                  icons, service worker, offline page
+drizzle/                 SQL migrations
+scripts/                 seed data, smoke tests, Docker migration runner
 ```

@@ -49,6 +49,7 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
           <div className="mt-3 flex gap-5 text-sm text-zinc-500">
             <button
               aria-pressed={like.liked}
+              aria-label={`${like.liked ? "Unlike" : "Like"} (${like.count} ${like.count === 1 ? "like" : "likes"})`}
               className={cn("flex items-center gap-1.5 hover:text-pink-600", like.liked && "text-pink-600")}
               onClick={() =>
                 startTransition(async () => {
@@ -62,7 +63,12 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
               </svg>
               {like.count}
             </button>
-            <button className="flex items-center gap-1.5 hover:text-brand-600" onClick={() => setOpen((v) => !v)}>
+            <button
+              className="flex items-center gap-1.5 hover:text-brand-600"
+              aria-expanded={open}
+              aria-label={`Comments (${post.comments.length})`}
+              onClick={() => setOpen((v) => !v)}
+            >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
                 <path d="M4 4h16v12H8l-4 4z" />
               </svg>

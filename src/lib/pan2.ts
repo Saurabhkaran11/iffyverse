@@ -47,6 +47,16 @@ export async function downloadPan2Video(jobId: string): Promise<ArrayBuffer> {
   return backend === "reactor" ? reactorDownload(id) : workerDownload(id);
 }
 
+/** fetch() that turns network failures ("fetch failed") into a message naming the service. */
+async function call(service: string, url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    const reason = err instanceof Error && err.name === "TimeoutError" ? "timed out" : "is unreachable";
+    throw new Error(`${service} ${reason} (${new URL(url).origin}).`);
+  }
+}
+
 /* ------------------------------------------------------------------ Reactor */
 
 function reactorBase() {
@@ -72,7 +82,7 @@ async function reactorError(res: Response, what: string) {
 
 async function reactorUpload(image: Buffer, mime: string): Promise<string> {
   const ext = mime.split("/")[1] ?? "png";
-  const res = await fetch(`${reactorBase()}/files`, {
+  const res = await call("Reactor", `${reactorBase()}/files`, {
     method: "POST",
     headers: reactorHeaders(),
     body: JSON.stringify({ name: `start.${ext === "jpeg" ? "jpg" : ext}`, size: image.length, mime_type: mime }),
@@ -80,7 +90,7 @@ async function reactorUpload(image: Buffer, mime: string): Promise<string> {
   });
   if (!res.ok) throw await reactorError(res, "file upload");
   const { file_id, presigned_url } = (await res.json()) as { file_id: string; presigned_url: string };
-  const put = await fetch(presigned_url, {
+  const put = await call("Reactor file storage", presigned_url, {
     method: "PUT",
     headers: { "Content-Type": mime },
     body: new Uint8Array(image),
@@ -112,7 +122,7 @@ async function reactorSubmit(input: Pan2Input): Promise<string> {
   const model = process.env.REACTOR_MODEL;
   if (!model) throw new Error("Set REACTOR_MODEL to the PAN 2 / FastPAN2 model name on Reactor");
   const fileId = await reactorUpload(input.image, input.imageType);
-  const res = await fetch(`${reactorBase()}/generations`, {
+  const res = await call("Reactor", `${reactorBase()}/generations`, {
     method: "POST",
     headers: reactorHeaders(),
     body: JSON.stringify({ model, input: reactorInput(fileId, input) }),
@@ -130,7 +140,7 @@ type ReactorGeneration = {
 };
 
 async function reactorGet(id: string): Promise<ReactorGeneration> {
-  const res = await fetch(`${reactorBase()}/generations/${encodeURIComponent(id)}`, {
+  const res = await call("Reactor", `${reactorBase()}/generations/${encodeURIComponent(id)}`, {
     headers: reactorHeaders(false),
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
@@ -161,7 +171,7 @@ async function reactorDownload(id: string): Promise<ArrayBuffer> {
   const g = await reactorGet(id); // fresh signed URLs
   const file = g.files?.find((f) => f.content_type === "video/mp4") ?? g.files?.find((f) => f.name.endsWith(".mp4"));
   if (!file) throw new Error("Reactor returned no video file");
-  const res = await fetch(file.url, { signal: AbortSignal.timeout(120_000) });
+  const res = await call("Reactor file storage", file.url, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`Could not download the video (${res.status})`);
   return res.arrayBuffer();
 }
@@ -179,7 +189,7 @@ function workerHeaders(extra: Record<string, string> = {}) {
 }
 
 async function workerSubmit(input: Pan2Input): Promise<string> {
-  const res = await fetch(`${workerBase()}/v1/jobs`, {
+  const res = await call("The PAN 2 worker", `${workerBase()}/v1/jobs`, {
     method: "POST",
     headers: workerHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
@@ -196,7 +206,7 @@ async function workerSubmit(input: Pan2Input): Promise<string> {
 }
 
 async function workerStatus(id: string): Promise<{ status: Pan2JobStatus; error?: string }> {
-  const res = await fetch(`${workerBase()}/v1/jobs/${encodeURIComponent(id)}`, {
+  const res = await call("The PAN 2 worker", `${workerBase()}/v1/jobs/${encodeURIComponent(id)}`, {
     headers: workerHeaders(),
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
@@ -207,7 +217,7 @@ async function workerStatus(id: string): Promise<{ status: Pan2JobStatus; error?
 }
 
 async function workerDownload(id: string): Promise<ArrayBuffer> {
-  const res = await fetch(`${workerBase()}/v1/jobs/${encodeURIComponent(id)}/video`, {
+  const res = await call("The PAN 2 worker", `${workerBase()}/v1/jobs/${encodeURIComponent(id)}/video`, {
     headers: workerHeaders(),
     signal: AbortSignal.timeout(120_000),
   });

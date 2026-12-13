@@ -15,6 +15,13 @@
       "when": 1797190708685,
       "tag": "0001_large_purifiers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797200960498,
+      "tag": "0002_absent_silver_surfer",
+      "breakpoints": true
     }
   ]
 }

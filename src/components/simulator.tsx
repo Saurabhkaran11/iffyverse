@@ -98,6 +98,25 @@ export function Simulator({
     return () => clearInterval(t);
   }, [pendingKey]);
 
+  /** "What next?": continue a finished simulation from its last frame. Returns an error message or null. */
+  async function continueFrom(parentId: string, next: string, secs: number): Promise<string | null> {
+    const fd = new FormData();
+    fd.set("universeId", universeId);
+    fd.set("whatIf", next);
+    fd.set("seconds", String(secs));
+    fd.set("parentId", parentId);
+    try {
+      const res = await fetch("/api/simulations", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) return data.error ?? "Simulation failed.";
+      setSims((list) => [data as ClientSimulation, ...list]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return null;
+    } catch {
+      return "Network error. Please try again.";
+    }
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!frame) return setError("Choose a starting image.");
@@ -222,14 +241,37 @@ export function Simulator({
       </form>
 
       {sims.map((s) => (
-        <SimulationCard key={s.id} sim={s} universeId={universeId} onRemoved={() => setSims((l) => l.filter((x) => x.id !== s.id))} />
+        <SimulationCard
+          key={s.id}
+          sim={s}
+          universeId={universeId}
+          parentWhatIf={s.parentId ? sims.find((p) => p.id === s.parentId)?.whatIf : undefined}
+          onContinue={continueFrom}
+          onRemoved={() => setSims((l) => l.filter((x) => x.id !== s.id))}
+        />
       ))}
     </div>
   );
 }
 
-function SimulationCard({ sim, universeId, onRemoved }: { sim: ClientSimulation; universeId: string; onRemoved: () => void }) {
+function SimulationCard({
+  sim,
+  universeId,
+  parentWhatIf,
+  onContinue,
+  onRemoved,
+}: {
+  sim: ClientSimulation;
+  universeId: string;
+  parentWhatIf?: string;
+  onContinue: (parentId: string, whatIf: string, seconds: number) => Promise<string | null>;
+  onRemoved: () => void;
+}) {
   const [pending, start] = useTransition();
+  const [nextOpen, setNextOpen] = useState(false);
+  const [next, setNext] = useState("");
+  const [nextBusy, setNextBusy] = useState(false);
+  const [nextError, setNextError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [showPlan, setShowPlan] = useState(false);
   let caption: Caption = {};
@@ -262,6 +304,11 @@ function SimulationCard({ sim, universeId, onRemoved }: { sim: ClientSimulation;
         <span>{sim.seconds}s</span>
         <span className="ml-auto">{timeAgo(sim.createdAt)}</span>
       </div>
+      {sim.parentId && (
+        <p className="text-xs text-brand-600">
+          ↳ Continues from the end of {parentWhatIf ? <>&ldquo;{parentWhatIf.replace(/^what if\s*/i, "")}&rdquo;</> : "an earlier simulation"}
+        </p>
+      )}
       <p className="font-medium">What if {sim.whatIf.replace(/^what if\s*/i, "")}</p>
 
       <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900">
@@ -328,6 +375,11 @@ function SimulationCard({ sim, universeId, onRemoved }: { sim: ClientSimulation;
                 Download video
               </a>
             )}
+            {sim.lastFrameUrl && (
+              <button className="btn-primary text-xs" aria-expanded={nextOpen} onClick={() => setNextOpen((v) => !v)}>
+                What next? →
+              </button>
+            )}
           </>
         )}
         <button
@@ -344,6 +396,43 @@ function SimulationCard({ sim, universeId, onRemoved }: { sim: ClientSimulation;
           Delete
         </button>
       </div>
+
+      {nextOpen && sim.lastFrameUrl && (
+        <form
+          className="space-y-2 rounded-xl bg-brand-50 p-3 dark:bg-brand-700/20"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setNextBusy(true);
+            setNextError(null);
+            const err = await onContinue(sim.id, next, 5);
+            setNextBusy(false);
+            if (err) return setNextError(err);
+            setNext("");
+            setNextOpen(false);
+          }}
+        >
+          <label htmlFor={`next-${sim.id}`} className="label">
+            Pick up where this clip ends. What happens next?
+          </label>
+          <div className="flex gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={sim.lastFrameUrl} alt="Last frame of this clip" className="hidden h-14 rounded-md sm:block" />
+            <input
+              id={`next-${sim.id}`}
+              className="input flex-1"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              placeholder="e.g. someone walks in and picks up the ball"
+              maxLength={500}
+              autoFocus
+            />
+            <button className="btn-primary" disabled={nextBusy || next.trim().length < 3}>
+              {nextBusy ? "Planning…" : "Simulate"}
+            </button>
+          </div>
+          <FormError message={nextError} />
+        </form>
+      )}
     </article>
   );
 }

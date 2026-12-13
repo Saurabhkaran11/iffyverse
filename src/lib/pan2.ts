@@ -34,7 +34,7 @@ export type Pan2Input = {
   seed: number;
 };
 
-export type Pan2Result = { video: ArrayBuffer; caption?: string; rewriteStatus?: string };
+export type Pan2Result = { video: ArrayBuffer; lastFrame?: ArrayBuffer; caption?: string; rewriteStatus?: string };
 
 /** Job ids are stored with a backend prefix so in-flight jobs keep working if the config changes. */
 export async function submitPan2Job(input: Pan2Input): Promise<string> {
@@ -198,7 +198,18 @@ async function reactorDownload(id: string): Promise<Pan2Result> {
       console.error("reactor result.json", err); // not fatal: the video is what matters
     }
   }
-  return { video, caption, rewriteStatus };
+  // last_frame.png lets the next simulation continue the scene ("What next?").
+  let lastFrame: ArrayBuffer | undefined;
+  const frameFile = files.find((f) => f.name === "last_frame.png");
+  if (frameFile) {
+    try {
+      const r = await call("Reactor file storage", frameFile.url, { signal: AbortSignal.timeout(30_000) });
+      if (r.ok) lastFrame = await r.arrayBuffer();
+    } catch (err) {
+      console.error("reactor last_frame.png", err); // not fatal
+    }
+  }
+  return { video, lastFrame, caption, rewriteStatus };
 }
 
 /* ------------------------------------------------------- self-hosted worker */

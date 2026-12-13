@@ -4,7 +4,7 @@ import { db, simulations, universes } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { buildCaption, captionFits, fallbackCaption } from "@/lib/caption";
 import { pan2Backend, submitPan2Job } from "@/lib/pan2";
-import { saveFile } from "@/lib/storage";
+import { readStoredFile, saveFile } from "@/lib/storage";
 import { toClient } from "@/lib/simulations";
 
 export const maxDuration = 120;
@@ -36,10 +36,17 @@ export async function POST(req: Request) {
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const { universeId, whatIf, seconds } = parsed.data;
 
+  // "What next?": continue from the last frame of one of the user's own finished simulations.
+  const parentField = form.get("parentId");
+  const parentId = typeof parentField === "string" && parentField ? parentField : null;
+  if (parentId && !z.string().uuid().safeParse(parentId).success) return fail("Invalid simulation to continue.");
+
   const file = form.get("image");
-  if (!(file instanceof File) || file.size === 0) return fail("Choose a starting image.");
-  if (!IMAGE_TYPES.includes(file.type as (typeof IMAGE_TYPES)[number])) return fail("Use a PNG, JPEG or WebP image.");
-  if (file.size > MAX_IMAGE) return fail("Image is too large (max 4 MB).");
+  if (!parentId) {
+    if (!(file instanceof File) || file.size === 0) return fail("Choose a starting image.");
+    if (!IMAGE_TYPES.includes(file.type as (typeof IMAGE_TYPES)[number])) return fail("Use a PNG, JPEG or WebP image.");
+    if (file.size > MAX_IMAGE) return fail("Image is too large (max 4 MB).");
+  }
 
   const [universe] = await db
     .select({ id: universes.id })
@@ -54,8 +61,28 @@ export async function POST(req: Request) {
     .where(and(eq(simulations.ownerId, user.id), gt(simulations.createdAt, new Date(Date.now() - 3600_000))));
   if (used >= limit) return fail(`You've reached the limit of ${limit} simulations per hour.`, 429);
 
-  const image = Buffer.from(await file.arrayBuffer());
-  const imageType = file.type as (typeof IMAGE_TYPES)[number];
+  let image: Buffer;
+  let imageType: (typeof IMAGE_TYPES)[number];
+  let parentFrameUrl: string | null = null;
+  if (parentId) {
+    // Ownership is checked here on the server; the client only names the simulation.
+    const [parent] = await db
+      .select({ lastFrameUrl: simulations.lastFrameUrl, universeId: simulations.universeId })
+      .from(simulations)
+      .where(and(eq(simulations.id, parentId), eq(simulations.ownerId, user.id), eq(simulations.status, "done")));
+    if (!parent || parent.universeId !== universeId || !parent.lastFrameUrl) return fail("That simulation can't be continued.", 404);
+    try {
+      image = (await readStoredFile(parent.lastFrameUrl)).data;
+    } catch {
+      return fail("Couldn't load the last frame. Try again.", 502);
+    }
+    imageType = "image/png";
+    parentFrameUrl = parent.lastFrameUrl;
+  } else {
+    const f = file as File;
+    image = Buffer.from(await f.arrayBuffer());
+    imageType = f.type as (typeof IMAGE_TYPES)[number];
+  }
 
   const backend = pan2Backend();
   let caption;
@@ -81,13 +108,13 @@ export async function POST(req: Request) {
     captionJson = JSON.stringify(fallbackCaption(whatIf, seconds));
     prompt = captionJson;
   }
-  const imageUrl = await saveFile(image, imageType, "img");
+  const imageUrl = parentFrameUrl ?? (await saveFile(image, imageType, "img"));
   const seed = Math.floor(Math.random() * 2 ** 31);
 
   if (!backend) {
     const [row] = await db
       .insert(simulations)
-      .values({ universeId, ownerId: user.id, whatIf, imageUrl, caption: captionJson, seconds, seed, mode: "demo", status: "done", finishedAt: new Date() })
+      .values({ universeId, ownerId: user.id, whatIf, imageUrl, lastFrameUrl: imageUrl, parentId, caption: captionJson, seconds, seed, mode: "demo", status: "done", finishedAt: new Date() })
       .returning();
     return Response.json(toClient(row), { status: 201 });
   }
@@ -102,7 +129,7 @@ export async function POST(req: Request) {
   }
   const [row] = await db
     .insert(simulations)
-    .values({ universeId, ownerId: user.id, whatIf, imageUrl, caption: captionJson, seconds, seed, mode: "pan2", status: "queued", jobId })
+    .values({ universeId, ownerId: user.id, whatIf, imageUrl, parentId, caption: captionJson, seconds, seed, mode: "pan2", status: "queued", jobId })
     .returning();
   return Response.json(toClient(row), { status: 201 });
 }

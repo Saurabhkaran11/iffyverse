@@ -126,6 +126,8 @@ export const simulations = pgTable(
     status: simulationStatus("status").notNull().default("queued"),
     jobId: text("job_id"),
     videoUrl: text("video_url"),
+    lastFrameUrl: text("last_frame_url"), // final frame of the clip; starting frame for "What next?"
+    parentId: uuid("parent_id"), // the simulation this one continues from
     error: text("error"),
     createdAt: createdAt(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),

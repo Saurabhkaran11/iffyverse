@@ -28,11 +28,13 @@ export async function refreshSimulation(s: Simulation): Promise<Simulation> {
   try {
     const job = await getPan2Job(s.jobId);
     if (job.status === "done") {
-      const video = await downloadPan2Video(s.jobId);
-      const videoUrl = await saveFile(video, "video/mp4", "sim");
+      const result = await downloadPan2Video(s.jobId);
+      const videoUrl = await saveFile(result.video, "video/mp4", "sim");
+      // Keep the caption the model really used (FastPAN2's rewriter writes it when Claude didn't).
+      const caption = result.caption && isJson(result.caption) ? result.caption : s.caption;
       const [u] = await db
         .update(simulations)
-        .set({ status: "done", videoUrl, finishedAt: new Date() })
+        .set({ status: "done", videoUrl, caption, finishedAt: new Date() })
         .where(eq(simulations.id, s.id))
         .returning();
       return u;
@@ -51,4 +53,12 @@ export async function refreshSimulation(s: Simulation): Promise<Simulation> {
     // Transient worker/network error: keep the current status and try again on the next poll.
   }
   return s;
+}
+
+function isJson(text: string) {
+  try {
+    return typeof JSON.parse(text) === "object";
+  } catch {
+    return false;
+  }
 }

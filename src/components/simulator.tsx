@@ -13,9 +13,24 @@ const EXAMPLES = [
   "the robot arm picks up the red cup",
 ];
 
-type Caption = {
-  events?: { event_index: number; time_range_sec: number[]; event_description: string; camera_motion?: string }[];
+type CaptionEvent = {
+  event_index: number;
+  time_range_sec: string | number[];
+  event_description: string;
+  camera_motion?: string | { time_range_sec: string; camera_motion: string[] }[];
 };
+type Caption = { events?: CaptionEvent[] };
+
+function timeLabel(t: CaptionEvent["time_range_sec"]) {
+  if (Array.isArray(t)) return `${t[0]}–${t[1]}s`;
+  return `${String(t).replace(" to ", "–")}s`;
+}
+
+function cameraLabel(c: CaptionEvent["camera_motion"]) {
+  if (!c) return "";
+  const tags = typeof c === "string" ? [c] : c.flatMap((x) => x.camera_motion ?? []);
+  return [...new Set(tags)].filter((t) => t !== "static").map((t) => t.replace(/_/g, " ")).join(", ");
+}
 
 export function Simulator({
   universeId,
@@ -144,7 +159,7 @@ export function Simulator({
 
         {!pan2Connected && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-            PAN 2 isn&apos;t connected yet (set <code>REACTOR_API_KEY</code> and <code>REACTOR_MODEL</code>, or <code>PAN2_API_URL</code>), so you&apos;ll see the planned simulation and a preview of your image instead of a generated video.
+            PAN 2 isn&apos;t connected yet (set <code>REACTOR_API_KEY</code>, or <code>PAN2_API_URL</code>), so you&apos;ll see the planned simulation and a preview of your image instead of a generated video.
           </p>
         )}
         <FormError message={error} />
@@ -226,16 +241,15 @@ function SimulationCard({ sim, universeId, onRemoved }: { sim: ClientSimulation;
             <ol className="mt-2 space-y-2 border-l-2 border-brand-200 pl-4 text-sm dark:border-brand-700/50">
               {caption.events.map((e) => (
                 <li key={e.event_index}>
-                  <span className="font-mono text-xs text-brand-600">
-                    {e.time_range_sec?.[0]}–{e.time_range_sec?.[1]}s
-                  </span>{" "}
-                  {e.event_description}
-                  {e.camera_motion && e.camera_motion !== "static" && <span className="text-xs text-zinc-500"> · camera: {e.camera_motion}</span>}
+                  <span className="font-mono text-xs text-brand-600">{timeLabel(e.time_range_sec)}</span> {e.event_description}
+                  {cameraLabel(e.camera_motion) && <span className="text-xs text-zinc-500"> · camera: {cameraLabel(e.camera_motion)}</span>}
                 </li>
               ))}
             </ol>
           )}
         </div>
+      ) : sim.status === "queued" || sim.status === "rendering" ? (
+        <p className="text-sm text-zinc-500">PAN 2 is writing the simulation plan from your photo…</p>
       ) : null}
 
       <div className="flex flex-wrap gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">

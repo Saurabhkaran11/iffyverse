@@ -26,7 +26,7 @@ It runs in any browser and is **installable as an app** (PWA) on iPhone, Android
 
 1. **Run it:** follow [Run it locally](#run-it-locally) below. Five commands, and you're on http://localhost:3000.
 2. **Turn on Claude:** add `ANTHROPIC_API_KEY` to `.env` ([how](#getting-each-key)).
-3. **Turn on PAN 2:** add `REACTOR_API_KEY` and `REACTOR_MODEL` to `.env` ([how](#getting-each-key)), restart, and check that Studio shows **PAN 2 connected**.
+3. **Turn on PAN 2:** add `REACTOR_API_KEY` to `.env` ([how](#getting-each-key)), restart, and check that Studio shows **PAN 2 connected**.
 4. **Try it:** Studio → create a universe → upload a photo → "what if…" → **Simulate**. If something fails, see [Troubleshooting](#troubleshooting).
 5. **Submit:** the project description, deck outline, demo-video script and post drafts are in [`docs/hackathon/SUBMISSION.md`](docs/hackathon/SUBMISSION.md).
 
@@ -57,8 +57,8 @@ Copy `.env.example` to `.env` and fill it in. Only the first two are required: e
 | `AUTH_SECRET` | **yes** | Signs login sessions. Generate: `openssl rand -base64 32` |
 | `APP_URL` | in production | Public URL, e.g. `https://iffyverse.vercel.app` (used for Google redirects) |
 | `ANTHROPIC_API_KEY` | recommended | Claude: the story writer, and turning "what if" questions into PAN 2 captions. Without it, the simulator uses a basic template caption |
-| `REACTOR_API_KEY` / `REACTOR_MODEL` | for real videos | Hosted PAN 2 / FastPAN2 on [Reactor](https://reactor.inc), IFM's model-serving partner. Without these (or a worker below) the simulator runs in **demo mode** (plans the simulation, no video) |
-| `REACTOR_PROMPT_FIELD` / `REACTOR_IMAGE_FIELD` / `REACTOR_SECONDS_FIELD` / `REACTOR_SEED_FIELD` / `REACTOR_EXTRA_INPUT` | no | Input field names for the model on Reactor (defaults `prompt`, `image`, `seconds`; seed not sent unless named; extra fixed inputs as JSON) |
+| `REACTOR_API_KEY` | for real videos | Hosted FastPAN2 on [Reactor](https://reactor.inc), IFM's model-serving partner. Without it (or a worker below) the simulator runs in **demo mode** (plans the simulation, no video) |
+| `REACTOR_MODEL` | no | Reactor model name. Defaults to `reactor/fast-pan2` |
 | `PAN2_API_URL` / `PAN2_API_TOKEN` | alternative | Your own PAN 2 GPU worker (`pan-worker/`). Used only when `REACTOR_API_KEY` is not set |
 | `BLOB_READ_WRITE_TOKEN` | on Vercel | Stores uploaded images and videos. Without it files go to local disk (`UPLOAD_DIR`, default `.data/uploads`), which is fine locally and on Docker but not on Vercel |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | "Continue with Google" |
@@ -71,13 +71,17 @@ Copy `.env.example` to `.env` and fill it in. Only the first two are required: e
 2. Go to *Settings → API Keys → Create Key* and copy it (it starts with `sk-ant-`).
 3. Put it in `.env` as `ANTHROPIC_API_KEY=...`.
 
-**`REACTOR_API_KEY` / `REACTOR_MODEL`** (hosted PAN 2, recommended)
-1. Get a Reactor API key (it starts with `rk_`). Hackathon participants get free Reactor credits for PAN 2 and FastPAN2 from the organizers; otherwise sign up at [reactor.inc](https://reactor.inc).
-2. Get the exact model name for FastPAN2 (or PAN 2) on Reactor. It isn't in Reactor's public catalog, so ask the organizers or Reactor.
-3. Put both in `.env` and restart the app. The Studio badge changes to "PAN 2 connected".
-4. Run one simulation. If Reactor rejects the input, the error is shown in the app. Adjust `REACTOR_IMAGE_FIELD` / `REACTOR_PROMPT_FIELD` / `REACTOR_SECONDS_FIELD` to the field names in the model's schema and try again.
+**`REACTOR_API_KEY`** (hosted PAN 2, recommended)
+1. Get a Reactor API key (it starts with `rk_`) from your [Reactor dashboard](https://reactor.inc/dashboard). Hackathon participants get free Reactor credits for PAN 2 and FastPAN2 from the organizers.
+2. Put it in `.env` as `REACTOR_API_KEY=...` and restart the app. The Studio badge changes to "PAN 2 connected". The model defaults to `reactor/fast-pan2`.
+3. Run one simulation. If Reactor rejects it, the app shows Reactor's error; see [Troubleshooting](#troubleshooting).
 
-How it works: the app uploads the starting image (`POST /files`, then a `PUT` to the signed URL), starts a clip generation (`POST /generations` with `{model, input}`), polls `GET /generations/{id}` while the page shows progress, then downloads `output.mp4` and stores it. The key never leaves the server.
+How it works ([FastPAN2 docs on Reactor](https://docs.reactor.inc/preview/fast-pan2-8q4x2m/overview)):
+- The starting photo is uploaded (`POST /files`, then a `PUT` to the signed URL) and sent as `starting_frame`, so it becomes the clip's first frame (scaled and centre-cropped to 1248×704, 16:9).
+- **With `ANTHROPIC_API_KEY`:** Claude looks at the photo and writes PAN 2's structured caption (the seven-key format from the prompt guide). The app checks its timing and format and sends it with `prompt_mode: "raw"`.
+- **Without it:** the app sends the plain what-if with `prompt_mode: "rewrite"`, and FastPAN2's built-in rewriter, which also looks at the photo, writes the caption.
+- The app polls `GET /generations/{id}`, downloads `output.mp4`, and reads `result.json` to show the caption the clip was actually generated from in "Show simulation plan".
+- Clips are 5–20 whole seconds at 24 fps. The key never leaves the server.
 
 **`PAN2_API_URL` / `PAN2_API_TOKEN`** (self-hosted PAN 2, alternative)
 PAN 2 is also open-weight, so you can run it yourself with the worker in [`pan-worker/`](pan-worker/README.md):
@@ -101,7 +105,7 @@ Never commit `.env`. It's in `.gitignore`. On Vercel, add the same variables und
 
 1. **Database:** create a Postgres database. In Vercel, go to *Storage → Create → Neon Postgres*; or use Neon, Supabase or any other host. Copy its connection string.
 2. **Import the repo:** in Vercel, choose *Add New → Project* and import `Saurabhkaran11/iffyverse`. Private repos work once you grant Vercel access.
-3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), connect a Blob store (adds `BLOB_READ_WRITE_TOKEN`), and optionally `ANTHROPIC_API_KEY`, `REACTOR_API_KEY` / `REACTOR_MODEL` and the Google keys.
+3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), connect a Blob store (adds `BLOB_READ_WRITE_TOKEN`), and optionally `ANTHROPIC_API_KEY`, `REACTOR_API_KEY` and the Google keys.
 4. **Deploy.** The `vercel-build` script runs database migrations automatically before building.
 5. **Google sign-in (optional):** in Google Cloud Console → *APIs & Services → Credentials*, create an OAuth client (Web), and add `https://YOUR-DOMAIN/api/auth/google/callback` as an authorized redirect URI.
 
@@ -112,15 +116,17 @@ docker compose up -d db                     # just Postgres, for local developme
 AUTH_SECRET=$(openssl rand -base64 32) docker compose --profile app up --build   # app + database
 ```
 
-The image applies migrations on start and exposes a health check at `/api/health`. Uploaded images and rendered videos are kept in the `uploads` volume (`/data/uploads`). Pass the optional keys the same way as `AUTH_SECRET`, for example `ANTHROPIC_API_KEY=... REACTOR_API_KEY=... REACTOR_MODEL=... docker compose --profile app up --build`. It runs on any Docker host (Fly.io, Railway, Render, a VPS).
+The image applies migrations on start and exposes a health check at `/api/health`. Uploaded images and rendered videos are kept in the `uploads` volume (`/data/uploads`). Pass the optional keys the same way as `AUTH_SECRET`, for example `ANTHROPIC_API_KEY=... REACTOR_API_KEY=... docker compose --profile app up --build`. It runs on any Docker host (Fly.io, Railway, Render, a VPS).
 
 ## Troubleshooting
 
 | What you see | Why, and the fix |
 |---|---|
-| Studio shows **Demo mode** | No PAN 2 backend is set. Add `REACTOR_API_KEY` + `REACTOR_MODEL` (or `PAN2_API_URL`) to `.env` and **restart** the server; `.env` is read only at startup. |
-| "Reactor generation failed (404): Unknown model …" | `REACTOR_MODEL` is wrong. Get the exact name from the organizers or Reactor. |
-| "Reactor generation failed (400/422): …" mentioning a field | The model expects different input names. Set `REACTOR_IMAGE_FIELD`, `REACTOR_PROMPT_FIELD` or `REACTOR_SECONDS_FIELD` to match (leave `REACTOR_SECONDS_FIELD` empty to stop sending it), or add fixed inputs with `REACTOR_EXTRA_INPUT`. |
+| Studio shows **Demo mode** | No PAN 2 backend is set. Add `REACTOR_API_KEY` (or `PAN2_API_URL`) to `.env` and **restart** the server; `.env` is read only at startup. |
+| "Reactor generation failed (404)" mentioning the model | Remove `REACTOR_MODEL` from `.env` to use the default `reactor/fast-pan2`, or check your account has FastPAN2 access. |
+| "Reactor generation failed (400): … `invalid_input` / over 1536 tokens" | The caption was too long. Shorten the what-if or pick fewer seconds. Without Claude, the app sends a short prompt and this shouldn't happen. |
+| "Reactor generation failed (402)" | Payment or credits problem on the Reactor account. |
+| "Reactor generation failed (429)" | Rate limit (10 generations a minute by default). Wait a moment and try again. |
 | "Reactor generation failed (401)" | The key is wrong, revoked, or has a space or quote around it in `.env`. |
 | "Reactor is unreachable" / "The PAN 2 worker is unreachable" | Network problem, or the worker isn't running. Check the URL in the message. |
 | A simulation shows **Failed: The Reactor account is out of credits** | Top up the Reactor account or ask the organizers for more credits. |

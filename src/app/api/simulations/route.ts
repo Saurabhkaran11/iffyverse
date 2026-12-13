@@ -2,8 +2,8 @@ import { and, count, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { db, simulations, universes } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { buildCaption } from "@/lib/caption";
-import { pan2Enabled, submitPan2Job } from "@/lib/pan2";
+import { buildCaption, captionFits, fallbackCaption } from "@/lib/caption";
+import { pan2Backend, submitPan2Job } from "@/lib/pan2";
 import { saveFile } from "@/lib/storage";
 import { toClient } from "@/lib/simulations";
 
@@ -57,6 +57,7 @@ export async function POST(req: Request) {
   const image = Buffer.from(await file.arrayBuffer());
   const imageType = file.type as (typeof IMAGE_TYPES)[number];
 
+  const backend = pan2Backend();
   let caption;
   try {
     const result = await buildCaption({ whatIf, seconds, image, imageType });
@@ -66,11 +67,24 @@ export async function POST(req: Request) {
     console.error("buildCaption", err);
     return fail("Couldn't prepare the simulation. Please try again.", 502);
   }
-  const captionJson = JSON.stringify(caption);
+
+  // With Claude: send our structured caption as-is ("raw"). Without Claude (or if it's too long) on
+  // Reactor: send the plain what-if and let FastPAN2's rewriter, which also sees the image, write it.
+  let captionJson = caption ? JSON.stringify(caption) : "";
+  let prompt = captionJson;
+  let promptMode: "raw" | "rewrite" = "raw";
+  if (backend === "reactor" && (!caption || !captionFits(captionJson))) {
+    prompt = `What happens next: ${whatIf}. One continuous shot from the opening frame; the camera stays where it is unless the action needs it to move.`;
+    promptMode = "rewrite";
+    captionJson = "";
+  } else if (!caption) {
+    captionJson = JSON.stringify(fallbackCaption(whatIf, seconds));
+    prompt = captionJson;
+  }
   const imageUrl = await saveFile(image, imageType, "img");
   const seed = Math.floor(Math.random() * 2 ** 31);
 
-  if (!pan2Enabled()) {
+  if (!backend) {
     const [row] = await db
       .insert(simulations)
       .values({ universeId, ownerId: user.id, whatIf, imageUrl, caption: captionJson, seconds, seed, mode: "demo", status: "done", finishedAt: new Date() })
@@ -80,7 +94,7 @@ export async function POST(req: Request) {
 
   let jobId: string;
   try {
-    jobId = await submitPan2Job({ caption: captionJson, image, imageType, seconds, seed });
+    jobId = await submitPan2Job({ prompt, promptMode, image, imageType, seconds, seed });
   } catch (err) {
     console.error("submitPan2Job", err);
     const detail = err instanceof Error ? err.message : "";

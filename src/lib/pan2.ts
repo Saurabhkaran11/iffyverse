@@ -3,9 +3,9 @@ import "server-only";
 /**
  * PAN 2 / FastPAN2 video generation. Two backends:
  *
- * 1. Reactor (hosted, IFM's model-serving partner) — set REACTOR_API_KEY and REACTOR_MODEL.
- *    Uses Reactor's clip-generation API: POST /files (upload start image) -> POST /generations -> poll.
- *    Field names inside `input` are configurable because they depend on the model's schema on Reactor.
+ * 1. Reactor (hosted, IFM's model-serving partner) — set REACTOR_API_KEY (model defaults to reactor/fast-pan2).
+ *    Generations API, per docs.reactor.inc/preview/fast-pan2-8q4x2m: POST /files + PUT (start image),
+ *    POST /generations {model, input: {prompt, seconds, seed, starting_frame, prompt_mode}}, poll, download.
  * 2. Self-hosted worker (see /pan-worker) — set PAN2_API_URL (+ PAN2_API_TOKEN).
  *
  * With neither set, the simulator runs in demo mode (no video).
@@ -24,7 +24,17 @@ export function pan2Enabled() {
   return pan2Backend() !== null;
 }
 
-export type Pan2Input = { caption: string; image: Buffer; imageType: string; seconds: number; seed: number };
+export type Pan2Input = {
+  /** A PAN 2 structured caption (promptMode "raw") or a plain description ("rewrite"). */
+  prompt: string;
+  promptMode: "raw" | "rewrite";
+  image: Buffer;
+  imageType: string;
+  seconds: number;
+  seed: number;
+};
+
+export type Pan2Result = { video: ArrayBuffer; caption?: string; rewriteStatus?: string };
 
 /** Job ids are stored with a backend prefix so in-flight jobs keep working if the config changes. */
 export async function submitPan2Job(input: Pan2Input): Promise<string> {
@@ -42,9 +52,9 @@ export async function getPan2Job(jobId: string): Promise<{ status: Pan2JobStatus
   return backend === "reactor" ? reactorStatus(id) : workerStatus(id);
 }
 
-export async function downloadPan2Video(jobId: string): Promise<ArrayBuffer> {
+export async function downloadPan2Video(jobId: string): Promise<Pan2Result> {
   const [backend, id] = split(jobId);
-  return backend === "reactor" ? reactorDownload(id) : workerDownload(id);
+  return backend === "reactor" ? reactorDownload(id) : { video: await workerDownload(id) };
 }
 
 /** fetch() that turns network failures ("fetch failed") into a message naming the service. */
@@ -100,27 +110,23 @@ async function reactorUpload(image: Buffer, mime: string): Promise<string> {
   return file_id;
 }
 
-/** Builds the model `input`. Field names come from env so they can match the model's schema on Reactor. */
+export function reactorModel() {
+  return process.env.REACTOR_MODEL || "reactor/fast-pan2";
+}
+
+/** The FastPAN2 `input` object (see the model's API reference on docs.reactor.inc). */
 export function reactorInput(fileId: string, input: Pan2Input): Record<string, unknown> {
-  const env = process.env;
-  const body: Record<string, unknown> = {};
-  body[env.REACTOR_PROMPT_FIELD || "prompt"] = input.caption;
-  body[env.REACTOR_IMAGE_FIELD || "image"] = fileId;
-  if (env.REACTOR_SECONDS_FIELD !== "") body[env.REACTOR_SECONDS_FIELD || "seconds"] = input.seconds;
-  if (env.REACTOR_SEED_FIELD) body[env.REACTOR_SEED_FIELD] = input.seed;
-  if (env.REACTOR_EXTRA_INPUT) {
-    try {
-      Object.assign(body, JSON.parse(env.REACTOR_EXTRA_INPUT));
-    } catch {
-      throw new Error("REACTOR_EXTRA_INPUT must be a JSON object");
-    }
-  }
-  return body;
+  return {
+    prompt: input.prompt,
+    prompt_mode: input.promptMode,
+    starting_frame: fileId,
+    seconds: input.seconds,
+    seed: input.seed,
+  };
 }
 
 async function reactorSubmit(input: Pan2Input): Promise<string> {
-  const model = process.env.REACTOR_MODEL;
-  if (!model) throw new Error("Set REACTOR_MODEL to the PAN 2 / FastPAN2 model name on Reactor");
+  const model = reactorModel();
   const fileId = await reactorUpload(input.image, input.imageType);
   const res = await call("Reactor", `${reactorBase()}/generations`, {
     method: "POST",
@@ -162,18 +168,37 @@ async function reactorStatus(id: string): Promise<{ status: Pan2JobStatus; error
       const code = g.error?.code;
       if (code === "moderated") return { status: "blocked", error: "Reactor's safety filter blocked this simulation." };
       if (code === "credits_exhausted") return { status: "failed", error: "The Reactor account is out of credits." };
+      if (code === "timed_out") return { status: "failed", error: "Reactor timed out generating this clip. Try again." };
       return { status: "failed", error: g.error?.message ?? `Generation failed${code ? ` (${code})` : ""}.` };
     }
   }
 }
 
-async function reactorDownload(id: string): Promise<ArrayBuffer> {
+async function reactorDownload(id: string): Promise<Pan2Result> {
   const g = await reactorGet(id); // fresh signed URLs
-  const file = g.files?.find((f) => f.content_type === "video/mp4") ?? g.files?.find((f) => f.name.endsWith(".mp4"));
+  const files = g.files ?? [];
+  const file = files.find((f) => f.name === "output.mp4") ?? files.find((f) => f.content_type === "video/mp4");
   if (!file) throw new Error("Reactor returned no video file");
   const res = await call("Reactor file storage", file.url, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`Could not download the video (${res.status})`);
-  return res.arrayBuffer();
+  const video = await res.arrayBuffer();
+
+  // result.json has the caption the clip was actually generated from (FastPAN2 rewrites plain prompts).
+  let caption: string | undefined;
+  let rewriteStatus: string | undefined;
+  const meta = files.find((f) => f.name === "result.json");
+  if (meta) {
+    try {
+      const r = await call("Reactor file storage", meta.url, { signal: AbortSignal.timeout(30_000) });
+      const json = (await r.json()) as { messages?: { type: string; data?: { clip?: { caption?: string; rewrite_status?: string } } }[] };
+      const clip = json.messages?.find((m) => m.type === "clip_generated")?.data?.clip;
+      caption = clip?.caption;
+      rewriteStatus = clip?.rewrite_status;
+    } catch (err) {
+      console.error("reactor result.json", err); // not fatal: the video is what matters
+    }
+  }
+  return { video, caption, rewriteStatus };
 }
 
 /* ------------------------------------------------------- self-hosted worker */
@@ -193,7 +218,7 @@ async function workerSubmit(input: Pan2Input): Promise<string> {
     method: "POST",
     headers: workerHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
-      prompt: input.caption,
+      prompt: input.prompt,
       image_base64: input.image.toString("base64"),
       image_mime: input.imageType,
       duration_sec: input.seconds,

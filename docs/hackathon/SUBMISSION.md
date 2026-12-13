@@ -49,8 +49,8 @@ Simulations live inside **universes**, collections that group related what-ifs a
 **Technical implementation**
 
 - Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind 4, Postgres with Drizzle ORM.
-- **PAN 2 integration** (`src/lib/pan2.ts`): Reactor clip-generation backend (`/files` upload, then `POST /generations`, poll, download `output.mp4`). Model and input field names are configurable. A self-hosted FastPAN2 worker (FastAPI, FastVideo, IFM's `pan2-guardrail` safety checks) is included as an alternative (`pan-worker/`).
-- **Prompting** (`src/lib/caption.ts`): Claude (`claude-opus-5-5`) uses structured outputs to produce a schema-validated PAN 2 caption from the image and the question. If Claude declines a request, the app falls back safely.
+- **PAN 2 integration** (`src/lib/pan2.ts`): FastPAN2 on Reactor (`reactor/fast-pan2`): upload the photo as `starting_frame`, `POST /generations` with the caption in `raw` mode (or FastPAN2's own rewriter in `rewrite` mode), poll, download `output.mp4`, and read `result.json` for the caption the clip was generated from. A self-hosted FastPAN2 worker (FastAPI, FastVideo, IFM's `pan2-guardrail` safety checks) is included as an alternative (`pan-worker/`).
+- **Prompting** (`src/lib/caption.ts`): Claude (`claude-opus-5-5`) uses structured outputs to draft the caption from the image and the question. The code then builds PAN 2's exact seven-key caption (subject ids, gap-free time ranges, valid camera tags) before sending it raw. If Claude declines a request, the app falls back safely.
 - **Product:** accounts (email and Google), per-user hourly limits, moderation states ("blocked by safety filter"), file storage (Vercel Blob or local disk with video range requests), video posts in the feed, and a PWA with an offline page.
 - CI on every push: lint, type-check, migrations, build and HTTP smoke tests.
 

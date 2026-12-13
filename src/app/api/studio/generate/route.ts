@@ -1,8 +1,9 @@
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { creations, db, universes } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { refundUsage, reserveUsage } from "@/lib/quota";
 import { AI_MODEL, CREATION_KINDS, SYSTEM_PROMPT, aiEnabled, anthropic } from "@/lib/ai";
 
 export const maxDuration = 300;
@@ -33,19 +34,9 @@ export async function POST(req: Request) {
     .where(and(eq(universes.id, universeId), eq(universes.ownerId, user.id)));
   if (!universe) return Response.json({ error: "Universe not found." }, { status: 404 });
 
-  // Per-user cap to keep API costs predictable (override with AI_HOURLY_LIMIT).
-  const hourlyLimit = Number(process.env.AI_HOURLY_LIMIT ?? 20);
-  const [{ used }] = await db
-    .select({ used: count() })
-    .from(creations)
-    .innerJoin(universes, eq(universes.id, creations.universeId))
-    .where(and(eq(universes.ownerId, user.id), gt(creations.createdAt, new Date(Date.now() - 3600_000))));
-  if (used >= hourlyLimit) {
-    return Response.json(
-      { error: `You've reached the limit of ${hourlyLimit} creations per hour. Please try again later.` },
-      { status: 429 },
-    );
-  }
+  // Per-user and site-wide caps keep API costs predictable (see src/lib/quota.ts).
+  const reservation = await reserveUsage(user.id, "creation");
+  if (!reservation.ok) return Response.json({ error: reservation.error }, { status: reservation.status });
 
   const recent = await db
     .select({ kind: creations.kind, content: creations.content })
@@ -100,6 +91,7 @@ Request: ${prompt}`;
               ? "AI Studio's API key is invalid. The site owner needs to update it."
               : "Something went wrong while generating. Please try again.";
         console.error("studio generate failed", err);
+        if (!text) await refundUsage(reservation.id); // nothing was delivered
         controller.enqueue(encoder.encode(`\n\n[[ERROR]]${msg}`));
       } finally {
         controller.close();

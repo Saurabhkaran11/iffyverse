@@ -1,9 +1,10 @@
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, simulations, universes } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
 import { buildCaption, captionFits, fallbackCaption } from "@/lib/caption";
 import { pan2Backend, submitPan2Job } from "@/lib/pan2";
+import { refundUsage, reserveUsage } from "@/lib/quota";
 import { readStoredFile, saveFile } from "@/lib/storage";
 import { toClient } from "@/lib/simulations";
 
@@ -54,13 +55,6 @@ export async function POST(req: Request) {
     .where(and(eq(universes.id, universeId), eq(universes.ownerId, user.id)));
   if (!universe) return fail("Universe not found.", 404);
 
-  const limit = Number(process.env.SIM_HOURLY_LIMIT ?? 10);
-  const [{ used }] = await db
-    .select({ used: count() })
-    .from(simulations)
-    .where(and(eq(simulations.ownerId, user.id), gt(simulations.createdAt, new Date(Date.now() - 3600_000))));
-  if (used >= limit) return fail(`You've reached the limit of ${limit} simulations per hour.`, 429);
-
   let image: Buffer;
   let imageType: (typeof IMAGE_TYPES)[number];
   let parentFrameUrl: string | null = null;
@@ -84,6 +78,10 @@ export async function POST(req: Request) {
     imageType = f.type as (typeof IMAGE_TYPES)[number];
   }
 
+  // Reserve quota only after every free check has passed; from here on we spend money.
+  const reservation = await reserveUsage(user.id, "simulation");
+  if (!reservation.ok) return fail(reservation.error, reservation.status);
+
   const backend = pan2Backend();
   let caption;
   try {
@@ -92,6 +90,7 @@ export async function POST(req: Request) {
     caption = result.caption;
   } catch (err) {
     console.error("buildCaption", err);
+    await refundUsage(reservation.id);
     return fail("Couldn't prepare the simulation. Please try again.", 502);
   }
 
@@ -124,6 +123,7 @@ export async function POST(req: Request) {
     jobId = await submitPan2Job({ prompt, promptMode, image, imageType, seconds, seed });
   } catch (err) {
     console.error("submitPan2Job", err);
+    await refundUsage(reservation.id);
     const detail = err instanceof Error ? err.message : "";
     return fail(`The PAN 2 simulator couldn't start this job. ${detail}`.trim(), 503);
   }

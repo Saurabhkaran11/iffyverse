@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { creations, db, simulations, universes } from "@/db";
 import { requireUser } from "@/lib/auth";
+import { quotaStatus } from "@/lib/quota";
 import { aiEnabled } from "@/lib/ai";
 import { deleteCreation, deleteUniverse } from "@/app/actions/studio";
 import { Generator } from "@/components/generator";
@@ -56,7 +57,7 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
         </div>
       </div>
 
-      <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} />
+      <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} quotaLeft={(await quotaStatus(user.id, "simulation")).left} />
 
       <div>
         <h2 className="mb-3 text-xl font-semibold tracking-tight text-white">Story writer</h2>

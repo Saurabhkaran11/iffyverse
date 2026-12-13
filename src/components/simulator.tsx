@@ -67,12 +67,16 @@ export function Simulator({
   universeId,
   initial,
   pan2Connected,
+  quotaLeft,
 }: {
   universeId: string;
   initial: ClientSimulation[];
   pan2Connected: boolean;
+  /** Simulations this user can still start right now (hourly, daily and site-wide caps combined). */
+  quotaLeft: number;
 }) {
   const [sims, setSims] = useState(initial);
+  const [left, setLeft] = useState(quotaLeft);
   const [preview, setPreview] = useState<string | null>(null);
   const [whatIf, setWhatIf] = useState("");
   const [seconds, setSeconds] = useState(8);
@@ -111,6 +115,7 @@ export function Simulator({
       const data = await res.json();
       if (!res.ok) return data.error ?? "Simulation failed.";
       setSims((list) => [data as ClientSimulation, ...list]);
+      setLeft((n) => Math.max(0, n - 1));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return null;
     } catch {
@@ -133,6 +138,7 @@ export function Simulator({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Simulation failed.");
       setSims((list) => [data as ClientSimulation, ...list]);
+      setLeft((n) => Math.max(0, n - 1));
       setWhatIf("");
       setPreview(null);
       setFrame(null);
@@ -272,6 +278,9 @@ export function Simulator({
           </button>
           {!preview && <span className="text-xs text-zinc-400">Add a photo to start.</span>}
           {preview && whatIf.trim().length < 3 && <span className="text-xs text-zinc-400">Now describe what changes.</span>}
+          <span className={cn("ml-auto text-xs", left === 0 ? "text-amber-300" : "text-zinc-500")} aria-live="polite">
+            {left === 0 ? "No simulations left right now. More free up within the hour or day." : `${left} simulation${left === 1 ? "" : "s"} left`}
+          </span>
         </div>
       </form>
 

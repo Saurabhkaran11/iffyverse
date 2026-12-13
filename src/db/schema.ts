@@ -331,4 +331,16 @@ export const loginAttempts = pgTable(
   (t) => [index("login_attempts_key_idx").on(t.key, t.createdAt)],
 );
 
+/** One row per paid AI request (reserved before the call), for per-user and site-wide caps. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // "simulation" | "creation"
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_usage_user_idx").on(t.userId, t.kind, t.createdAt), index("ai_usage_kind_idx").on(t.kind, t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;

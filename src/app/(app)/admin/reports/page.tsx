@@ -4,6 +4,7 @@ import { desc, eq, isNotNull } from "drizzle-orm";
 import { comments, db, listings, messages, posts, reports, simulations, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
+import { globalUsage } from "@/lib/quota";
 import { dismissReport, removeReportedContent, suspendReportedUser, unsuspendUser } from "@/app/actions/admin";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { EmptyState, PageHeader } from "@/components/ui";
@@ -60,8 +61,28 @@ export default async function ModerationPage() {
     .where(isNotNull(users.suspendedAt))
     .limit(50);
 
+  const usage = await globalUsage();
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      <section className="card" aria-label="AI usage in the last 24 hours">
+        <p className="eyebrow">AI usage · last 24 hours</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          {usage.map((u) => {
+            const pct = u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 100;
+            return (
+              <div key={u.kind}>
+                <p className="text-sm text-zinc-300">
+                  <b className="text-white">{u.used}</b> of {u.limit} {u.kind === "simulation" ? "PAN 2 simulations" : "Claude creations"} · {u.users} user{u.users === 1 ? "" : "s"}
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${u.kind} usage`}>
+                  <div className={pct >= 80 ? "h-full rounded-full bg-amber-400" : "h-full rounded-full bg-gradient-to-r from-brand-500 to-signal"} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
       <PageHeader title="Moderation" subtitle={`${items.length} open report${items.length === 1 ? "" : "s"}. Every action is written to the audit log.`} />
       {items.length === 0 ? (
         <EmptyState title="No open reports" body="Reports from the Report buttons land here." />

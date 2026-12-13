@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { creations, db, universes } from "@/db";
@@ -32,6 +32,20 @@ export async function POST(req: Request) {
     .from(universes)
     .where(and(eq(universes.id, universeId), eq(universes.ownerId, user.id)));
   if (!universe) return Response.json({ error: "Universe not found." }, { status: 404 });
+
+  // Per-user cap to keep API costs predictable (override with AI_HOURLY_LIMIT).
+  const hourlyLimit = Number(process.env.AI_HOURLY_LIMIT ?? 20);
+  const [{ used }] = await db
+    .select({ used: count() })
+    .from(creations)
+    .innerJoin(universes, eq(universes.id, creations.universeId))
+    .where(and(eq(universes.ownerId, user.id), gt(creations.createdAt, new Date(Date.now() - 3600_000))));
+  if (used >= hourlyLimit) {
+    return Response.json(
+      { error: `You've reached the limit of ${hourlyLimit} creations per hour. Please try again later.` },
+      { status: 429 },
+    );
+  }
 
   const recent = await db
     .select({ kind: creations.kind, content: creations.content })

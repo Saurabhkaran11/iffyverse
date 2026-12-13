@@ -46,6 +46,7 @@ Demo accounts from `npm run seed`: `maya`, `leo`, `zara`, all with password `dem
 | `APP_URL` | yes in production | Public URL, e.g. `https://iffyverse.vercel.app` (used for Google redirects) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | no | Turns on "Continue with Google". Redirect URI: `${APP_URL}/api/auth/google/callback` |
 | `ANTHROPIC_API_KEY` | no | Turns on AI Studio generation. Without it, the rest of the app works and Studio shows a notice |
+| `AI_HOURLY_LIMIT` | no | Max AI generations per user per hour (default 20) |
 
 ## Deploy to Vercel
 
@@ -54,6 +55,19 @@ Demo accounts from `npm run seed`: `maya`, `leo`, `zara`, all with password `dem
 3. **Environment variables:** add `DATABASE_URL`, `AUTH_SECRET`, `APP_URL` (your Vercel URL), and optionally the Google and Anthropic keys.
 4. **Deploy.** The `vercel-build` script runs database migrations automatically before building.
 5. **Google sign-in (optional):** in Google Cloud Console → *APIs & Services → Credentials*, create an OAuth client (Web), and add `https://YOUR-DOMAIN/api/auth/google/callback` as an authorized redirect URI.
+
+## Self-host with Docker
+
+```bash
+docker compose up -d db                     # just Postgres, for local development
+AUTH_SECRET=$(openssl rand -base64 32) docker compose --profile app up --build   # app + database
+```
+
+The image applies migrations on start and exposes a health check at `/api/health`. It runs on any Docker host (Fly.io, Railway, Render, a VPS).
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request: lint, type-check, migrations and seed against a Postgres service, production build, then a smoke test (`npm run smoke`) against the running server.
 
 ## Scripts
 
@@ -65,6 +79,7 @@ Demo accounts from `npm run seed`: `maya`, `leo`, `zara`, all with password `dem
 | `npm run db:migrate` | Apply migrations |
 | `npm run seed` | Insert demo data |
 | `npm run typecheck` / `npm run lint` | Static checks |
+| `npm run smoke` | Smoke-test a running server (default `http://localhost:3000`) |
 
 ## Project structure
 

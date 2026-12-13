@@ -6,12 +6,43 @@ import { Badge, FormError } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/utils";
 import type { ClientSimulation } from "@/lib/simulations";
 
+// Real-world what-ifs, grouped by who asks them. Each describes a change, not the scene (the photo is the scene).
 const EXAMPLES = [
-  "the dam on the left gives way",
-  "a gust of wind hits the sailboat",
-  "the ball is kicked toward the top corner",
-  "the robot arm picks up the red cup",
+  { tag: "Safety", text: "someone bumps the shelf and the top boxes start to slide off" },
+  { tag: "Physics class", text: "the ball is released and rolls down the ramp into the blocks" },
+  { tag: "Sports", text: "the ball is kicked low toward the left corner of the goal" },
+  { tag: "Weather", text: "a strong gust of wind sweeps across the scene from the left" },
+  { tag: "Robotics", text: "a robot arm reaches in and lifts the cup straight up" },
+  { tag: "Kitchen", text: "the glass is knocked over and water spreads across the counter" },
 ];
+
+/** PAN 2's fixed frame size. Photos are cropped and scaled to it here, so the preview is exactly what PAN 2 sees. */
+const FRAME_W = 1248;
+const FRAME_H = 704;
+
+async function toPan2Frame(file: File): Promise<Blob> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    throw new Error("This image format can't be read here. Use a JPEG, PNG or WebP photo.");
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = FRAME_W;
+  canvas.height = FRAME_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Your browser can't prepare this image.");
+  // Centre-crop to 16:9, then scale (same framing FastPAN2 would apply, but visible to the user).
+  const scale = Math.max(FRAME_W / bitmap.width, FRAME_H / bitmap.height);
+  const w = bitmap.width * scale;
+  const h = bitmap.height * scale;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, (FRAME_W - w) / 2, (FRAME_H - h) / 2, w, h);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+  if (!blob) throw new Error("Your browser can't prepare this image.");
+  return blob;
+}
 
 type CaptionEvent = {
   event_index: number;
@@ -44,7 +75,9 @@ export function Simulator({
   const [sims, setSims] = useState(initial);
   const [preview, setPreview] = useState<string | null>(null);
   const [whatIf, setWhatIf] = useState("");
-  const [seconds, setSeconds] = useState(10);
+  const [seconds, setSeconds] = useState(8);
+  const [frame, setFrame] = useState<Blob | null>(null);
+  const [lowRes, setLowRes] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -67,16 +100,14 @@ export function Simulator({
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const file = fileRef.current?.files?.[0];
-    if (!file) return setError("Choose a starting image.");
-    if (file.size > 4 * 1024 * 1024) return setError("Image is too large (max 4 MB).");
+    if (!frame) return setError("Choose a starting image.");
     setBusy(true);
     setError(null);
     const fd = new FormData();
     fd.set("universeId", universeId);
     fd.set("whatIf", whatIf);
     fd.set("seconds", String(seconds));
-    fd.set("image", file);
+    fd.set("image", frame, "start.jpg");
     try {
       const res = await fetch("/api/simulations", { method: "POST", body: fd });
       const data = await res.json();
@@ -84,6 +115,8 @@ export function Simulator({
       setSims((list) => [data as ClientSimulation, ...list]);
       setWhatIf("");
       setPreview(null);
+      setFrame(null);
+      setLowRes(false);
       if (fileRef.current) fileRef.current.value = "";
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed.");
@@ -105,10 +138,10 @@ export function Simulator({
           </Badge>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
+        <div className="grid gap-4 sm:grid-cols-[280px_1fr]">
           <label
             className={cn(
-              "flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed text-center text-sm text-zinc-500 transition hover:border-brand-500 sm:aspect-square",
+              "flex aspect-video cursor-pointer items-center justify-center overflow-hidden rounded-xl border-2 border-dashed text-center text-sm text-zinc-500 transition hover:border-brand-500",
               preview ? "border-transparent" : "border-zinc-300 dark:border-zinc-700",
             )}
           >
@@ -116,21 +149,40 @@ export function Simulator({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="Starting frame" className="h-full w-full object-cover" />
             ) : (
-              <span className="px-4">Click to choose a starting image<br /><span className="text-xs">PNG, JPEG or WebP · max 4 MB</span></span>
+              <span className="px-4">Click to choose a starting photo<br /><span className="text-xs">Any size · landscape works best</span></span>
             )}
             <input
               ref={fileRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/*"
               className="sr-only"
               aria-label="Starting image"
-              onChange={(e) => {
+              onChange={async (e) => {
                 const f = e.target.files?.[0];
-                setPreview(f ? URL.createObjectURL(f) : null);
+                setError(null);
+                setFrame(null);
+                setPreview(null);
+                if (!f) return;
+                try {
+                  const blob = await toPan2Frame(f);
+                  const probe = await createImageBitmap(f).catch(() => null);
+                  setLowRes(!!probe && (probe.width < 640 || probe.height < 360));
+                  probe?.close();
+                  setFrame(blob);
+                  setPreview(URL.createObjectURL(blob));
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Couldn't read that image.");
+                  e.target.value = "";
+                }
               }}
             />
           </label>
-          <div className="space-y-3">
+          {preview && (
+            <p className={cn("text-xs sm:col-start-1", lowRes ? "text-amber-700 dark:text-amber-300" : "text-zinc-500")}>
+              {lowRes ? "This photo is small, so the video may look soft. A larger photo works better." : "This is the exact first frame PAN 2 will use (16:9)."}
+            </p>
+          )}
+          <div className="space-y-3 sm:col-start-2 sm:row-start-1 sm:row-span-2">
             <div>
               <label htmlFor="whatif" className="label">What if…</label>
               <textarea
@@ -144,8 +196,8 @@ export function Simulator({
               />
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {EXAMPLES.map((ex) => (
-                  <button key={ex} type="button" onClick={() => setWhatIf(ex)} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 hover:bg-brand-100 hover:text-brand-700 dark:bg-zinc-800 dark:text-zinc-400">
-                    {ex}
+                  <button key={ex.text} type="button" onClick={() => setWhatIf(ex.text)} title={ex.text} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 hover:bg-brand-100 hover:text-brand-700 dark:bg-zinc-800 dark:text-zinc-400">
+                    <span className="font-medium">{ex.tag}:</span> {ex.text}
                   </button>
                 ))}
               </div>
@@ -153,6 +205,7 @@ export function Simulator({
             <div>
               <label htmlFor="seconds" className="label">Length: {seconds} seconds</label>
               <input id="seconds" type="range" min={5} max={20} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-brand-600" />
+              <p className="mt-1 text-xs text-zinc-500">Tip: one or two actions for 5–8 seconds; a sequence of events for 15–20.</p>
             </div>
           </div>
         </div>

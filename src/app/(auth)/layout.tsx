@@ -10,6 +10,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         iffy<span className="text-brand-600">verse</span>
       </Link>
       <div className="card w-full max-w-sm p-6">{children}</div>
+      <p className="mt-6 max-w-sm text-center text-xs text-zinc-500">
+        By continuing you agree to the <Link href="/terms" className="underline">Terms</Link>, <Link href="/privacy" className="underline">Privacy policy</Link> and{" "}
+        <Link href="/guidelines" className="underline">Community guidelines</Link>.
+      </p>
     </main>
   );
 }

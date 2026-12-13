@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { deleteAccount } from "@/app/actions/social";
-import { logout } from "@/app/actions/auth";
+import { logout, logoutEverywhere } from "@/app/actions/auth";
 import { ProfileForm } from "@/components/profile-form";
 import { PageHeader } from "@/components/ui";
 import { InstallButton } from "@/components/pwa";
@@ -19,12 +19,24 @@ export default async function SettingsPage() {
         <p className="text-sm text-zinc-500">Add iffyverse to your home screen or desktop for a full-screen, app-like experience.</p>
         <InstallButton />
       </div>
+      <div className="card space-y-3">
+        <div>
+          <h2 className="font-semibold">Sessions</h2>
+          <p className="text-sm text-zinc-500">Log out here, or on every phone and computer where you&rsquo;re signed in (use this if you think someone else has access).</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <form action={logout}><button className="btn-secondary">Log out</button></form>
+          <form action={logoutEverywhere}>
+            <ConfirmSubmit message="Log out on all devices? You'll need to sign in again everywhere." className="btn-secondary">Log out everywhere</ConfirmSubmit>
+          </form>
+        </div>
+      </div>
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">Session</h2>
-          <p className="text-sm text-zinc-500">Log out of iffyverse on this device.</p>
+          <h2 className="font-semibold">Your data</h2>
+          <p className="text-sm text-zinc-500">Download your profile, posts, messages, simulations, listings and projects as a JSON file.</p>
         </div>
-        <form action={logout}><button className="btn-secondary">Log out</button></form>
+        <a href="/api/account/export" className="btn-secondary" download>Download my data</a>
       </div>
       <div className="card flex flex-wrap items-center justify-between gap-3 border-red-200 dark:border-red-900">
         <div>

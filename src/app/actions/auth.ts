@@ -1,11 +1,21 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, users } from "@/db";
-import { createSession, destroySession } from "@/lib/auth";
+import { db, loginAttempts, users } from "@/db";
+import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { track } from "@/lib/safety";
+
+const LOCK_WINDOW_MS = 15 * 60_000;
+const MAX_FAILURES = 10;
+
+async function clientIp() {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim();
+}
 
 export type FormState = { error?: string } | undefined;
 
@@ -42,6 +52,7 @@ export async function signup(_: FormState, formData: FormData): Promise<FormStat
     .values({ name, username, email, passwordHash })
     .returning({ id: users.id });
   await createSession(user.id);
+  track("signup_completed", user.id, { method: "email" });
   redirect("/feed");
 }
 
@@ -55,18 +66,36 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password } = parsed.data;
 
+  // Brute-force protection: too many recent failures for this account or this IP locks sign-in briefly.
+  const keys = [`acct:${email}`, `ip:${await clientIp()}`];
+  const [{ failures }] = await db
+    .select({ failures: count() })
+    .from(loginAttempts)
+    .where(and(inArray(loginAttempts.key, keys), gt(loginAttempts.createdAt, new Date(Date.now() - LOCK_WINDOW_MS))));
+  if (failures >= MAX_FAILURES) return { error: "Too many sign-in attempts. Please wait 15 minutes and try again." };
+
   const [user] = await db
     .select()
     .from(users)
     .where(or(eq(users.email, email), eq(users.username, email)))
     .limit(1);
   if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
-    return {
-      error: user && !user.passwordHash ? "This account uses Google sign-in" : "Wrong email or password",
-    };
+    await db.insert(loginAttempts).values(keys.map((key) => ({ key })));
+    // Generic message: don't reveal whether the account exists or how it signs in.
+    return { error: "Wrong email or password (accounts created with Google: use Continue with Google)." };
   }
-  await createSession(user.id);
+  await db.delete(loginAttempts).where(eq(loginAttempts.key, keys[0]));
+  await createSession(user.id, user.sessionVersion);
   redirect("/feed");
+}
+
+/** Invalidates every session of this account (all devices), then signs out here. */
+export async function logoutEverywhere() {
+  const user = await requireUser();
+  await db.update(users).set({ sessionVersion: sql`${users.sessionVersion} + 1` }).where(eq(users.id, user.id));
+  console.log(JSON.stringify({ audit: "logout_everywhere", userId: user.id, at: new Date().toISOString() }));
+  await destroySession();
+  redirect("/login");
 }
 
 export async function logout() {

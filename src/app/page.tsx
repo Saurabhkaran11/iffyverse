@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 
 const FEATURES = [
+  { title: "What-if Simulator", body: "Upload a photo, ask \"what if…\", and the PAN 2 world model renders what happens next. Then ask what happens after that.", emoji: "🎬" },
   { title: "Community", body: "Post updates, follow people, like and comment. Your feed shows what your circle is up to.", emoji: "💬" },
   { title: "AI Studio", body: "Build fictional universes. AI writes stories, characters, places and ideas that stay consistent.", emoji: "✨" },
   { title: "Marketplace", body: "List things or services for sale, browse by category, and message sellers directly.", emoji: "🛍️" },
@@ -32,7 +33,7 @@ export default async function Home() {
           <Link href="/login" className="btn-secondary px-6 py-3 text-base">I have an account</Link>
         </div>
       </section>
-      <section className="mx-auto grid max-w-6xl gap-4 px-5 pb-24 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto grid max-w-6xl gap-4 px-5 pb-24 sm:grid-cols-2 lg:grid-cols-5">
         {FEATURES.map((f) => (
           <div key={f.title} className="card">
             <div className="text-3xl" aria-hidden>{f.emoji}</div>
@@ -41,7 +42,12 @@ export default async function Home() {
           </div>
         ))}
       </section>
-      <footer className="pb-10 text-center text-xs text-zinc-500">© {new Date().getFullYear()} iffyverse</footer>
+      <footer className="flex flex-wrap justify-center gap-4 pb-10 text-xs text-zinc-500">
+        <span>© {new Date().getFullYear()} iffyverse</span>
+        <Link href="/terms" className="hover:underline">Terms</Link>
+        <Link href="/privacy" className="hover:underline">Privacy</Link>
+        <Link href="/guidelines" className="hover:underline">Community guidelines</Link>
+      </footer>
     </main>
   );
 }

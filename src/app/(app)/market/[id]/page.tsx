@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, listings, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { deleteListing, sendMessage, setListingStatus } from "@/app/actions/market";
+import { ReportButton } from "@/components/safety";
 import { Avatar, Badge } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { SubmitButton } from "@/components/submit-button";
@@ -81,6 +82,7 @@ export default async function ListingPage({ params }: PageProps<"/market/[id]">)
               </div>
             </form>
           ) : null}
+          {!isMine && <ReportButton type="listing" id={listing.id} />}
         </div>
       </div>
     </div>

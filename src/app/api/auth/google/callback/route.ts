@@ -57,6 +57,6 @@ export async function GET(req: Request) {
         .returning();
     }
   }
-  await createSession(user.id);
+  await createSession(user.id, user.sessionVersion);
   return NextResponse.redirect(new URL("/feed", req.url));
 }

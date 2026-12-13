@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db, notes, projectMembers, projects, tasks, users } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getProjectAccess } from "@/lib/work";
+import { isUuid, notify, track } from "@/lib/safety";
 
 async function requireProject(projectId: string) {
   const user = await requireUser();
@@ -22,6 +23,7 @@ export async function createProject(_: unknown, formData: FormData) {
     .safeParse({ name: formData.get("name") ?? "", description: formData.get("description") ?? "" });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const [p] = await db.insert(projects).values({ ownerId: user.id, ...parsed.data }).returning({ id: projects.id });
+  track("project_created", user.id);
   redirect(`/work/${p.id}`);
 }
 
@@ -39,14 +41,15 @@ export async function addMember(projectId: string, _: unknown, formData: FormDat
   const [u] = await db.select({ id: users.id }).from(users).where(eq(users.username, username));
   if (!u) return { error: `No user called @${username}` };
   if (u.id === project.ownerId) return { error: "That's you!" };
-  await db.insert(projectMembers).values({ projectId, userId: u.id }).onConflictDoNothing();
+  const added = await db.insert(projectMembers).values({ projectId, userId: u.id }).onConflictDoNothing().returning();
+  if (added.length) await notify(u.id, project.ownerId, "project_member", projectId);
   revalidatePath(`/work/${projectId}`);
   return { error: undefined };
 }
 
 export async function removeMember(projectId: string, userId: string) {
   const { isOwner, user } = await requireProject(projectId);
-  if (!isOwner && userId !== user.id) return;
+  if (!isUuid(userId) || (!isOwner && userId !== user.id)) return;
   await db.delete(projectMembers).where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId)));
   await db.update(tasks).set({ assigneeId: null }).where(and(eq(tasks.projectId, projectId), eq(tasks.assigneeId, userId)));
   if (userId === user.id && !isOwner) redirect("/work");

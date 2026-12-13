@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { addComment, deleteComment, deletePost, toggleLike } from "@/app/actions/social";
+import { ReportButton } from "@/components/safety";
 import { Avatar } from "@/components/ui";
 import { cn, timeAgo } from "@/lib/utils";
 import type { FeedPost } from "@/lib/queries";
@@ -29,13 +30,15 @@ export function PostCard({ post, viewerId }: { post: FeedPost; viewerId: string 
             </Link>
             <span className="truncate text-zinc-500">@{post.author.username}</span>
             <span className="text-zinc-400">· {timeAgo(post.createdAt)}</span>
-            {isMine && (
+            {isMine ? (
               <button
-                className="ml-auto text-xs text-zinc-400 hover:text-red-600"
+                className="ml-auto text-xs text-zinc-500 hover:text-red-600"
                 onClick={() => confirm("Delete this post?") && startTransition(() => deletePost(post.id))}
               >
                 Delete
               </button>
+            ) : (
+              <ReportButton type="post" id={post.id} className="ml-auto" />
             )}
           </div>
           <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{post.body}</p>

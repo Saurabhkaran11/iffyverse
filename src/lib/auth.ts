@@ -15,8 +15,8 @@ function secret() {
   return new TextEncoder().encode(s);
 }
 
-export async function createSession(userId: string) {
-  const token = await new SignJWT({ sub: userId })
+export async function createSession(userId: string, sessionVersion = 0) {
+  const token = await new SignJWT({ sub: userId, sv: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
@@ -41,7 +41,9 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     const { payload } = await jwtVerify(token, secret());
     if (!payload.sub) return null;
     const [user] = await db.select().from(users).where(eq(users.id, payload.sub)).limit(1);
-    return user ?? null;
+    // "Log out everywhere" bumps session_version, which invalidates every older token.
+    if (!user || (typeof payload.sv === "number" ? payload.sv : 0) !== user.sessionVersion) return null;
+    return user;
   } catch {
     return null;
   }

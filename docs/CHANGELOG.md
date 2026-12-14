@@ -1,5 +1,11 @@
 # Implementation changelog
 
+## Demo video and demo data (Dec 13 2026)
+
+- `docs/hackathon/demo/`: the 2:40 submission video and a 30-second cut, with a README on what the footage is.
+- `npm run demo:seed`, `demo:cleanup`, `demo:check`, `demo:assets`: a repeatable, removable network of 18 fictional creators with connected posts, comments, listings, chats, projects and notifications. See `docs/DEMO_DATA.md`. Local by default; refuses a remote database unless told otherwise. No schema change.
+- `public/demo/`: 20 illustrations and 18 avatars drawn by a script (no third-party or AI-generated images).
+
 ## Multi-scene videos and capability matrix (Dec 13 2026)
 
 - **Multi-scene video**: in the Simulator, open "Make it a multi-scene video" and write what happens next, one scene per line (up to 5 follow-ups). Scenes run one after another by themselves; each starts from the last frame PAN 2 returned for the scene before, so continuity is real. Every scene reserves one simulation from the user's quota through the same `/api/simulations` route, so the spending caps apply unchanged.

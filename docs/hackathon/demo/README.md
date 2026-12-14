@@ -13,7 +13,7 @@ in this footage come from the local PAN 2 stand-in used for testing, **not** fro
 If you have a real PAN 2 clip from the live site, swap it into the "Sequence player" shots before
 presenting the video as showing PAN 2 output.
 
-Narration is the macOS system voice (Samantha) at its normal speed.
+Narration is the macOS system voice (Samantha) at its normal speed, one short line per screen.
 
 ## Storyboard as built
 

@@ -1,0 +1,122 @@
+[
+  {
+    "file": "/demo/neon-city.svg",
+    "title": "Futuristic city at night",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/fantasy-valley.svg",
+    "title": "Fantasy valley at sunrise",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/cyber-alley.svg",
+    "title": "Cyberpunk street in the rain",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/ringed-planet.svg",
+    "title": "Ringed planet from orbit",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/abstract-flow.svg",
+    "title": "Abstract colour flow",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/solar-system.svg",
+    "title": "Solar system, not to scale",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/robot-arm.svg",
+    "title": "Six-axis robot arm concept",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/gripper.svg",
+    "title": "Two-finger gripper, blueprint",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/factory-line.svg",
+    "title": "Automated production line",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/modern-villa.svg",
+    "title": "Hillside villa at dusk",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/glass-tower.svg",
+    "title": "Glass tower at sunrise",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/calm-interior.svg",
+    "title": "Warm minimalist interior",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/molecule.svg",
+    "title": "Ball-and-stick molecule model",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/physics-ramp.svg",
+    "title": "Ball on a ramp, forces labelled",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/electric-car.svg",
+    "title": "Electric coupe on a coastal road",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/gearbox.svg",
+    "title": "Planetary gearbox, exploded view",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/portrait-light.svg",
+    "title": "Cinematic profile in rim light",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/product-shot.svg",
+    "title": "Product on a pedestal, studio light",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/storyboard.svg",
+    "title": "Three-panel storyboard",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  },
+  {
+    "file": "/demo/game-level.svg",
+    "title": "Side-scroller level mockup",
+    "source": "Drawn by scripts/demo/make-assets.mjs",
+    "license": "Project-owned, no third-party content"
+  }
+]

@@ -1,5 +1,7 @@
 # iffyverse
 
+**Hackathon submission:** [links](docs/hackathon/LINKS.md) · [demo video (2:40)](https://iffyverse.vercel.app/video/iffyverse-hackathon-demo.mp4) · [live app](https://iffyverse.vercel.app)
+
 One app for your people, ideas, deals and work. iffyverse combines four products under a single account:
 
 | Module | What you can do |

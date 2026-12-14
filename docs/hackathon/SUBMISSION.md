@@ -1,6 +1,6 @@
 # iffyverse: IFM PAN 2 World Model Build Day submission kit
 
-Drafts for the four required deliverables. Edit the parts in **[brackets]** before submitting.
+All submission links are in [LINKS.md](LINKS.md). Drafts for the four required deliverables. Edit the parts in **[brackets]** before submitting.
 
 **Due 5:00 PM PST.** Submit all four:
 
@@ -56,7 +56,7 @@ Simulations live inside **universes**, collections that group related what-ifs a
 
 **Team:** [names and roles]
 **Repo:** [link: currently private; make public or share access if required]
-**Demo video:** [link]
+**Demo video:** https://iffyverse.vercel.app/video/iffyverse-hackathon-demo.mp4
 **Post:** [link to X or LinkedIn post]
 
 ---

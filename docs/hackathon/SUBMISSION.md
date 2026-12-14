@@ -5,7 +5,7 @@ All submission links are in [LINKS.md](LINKS.md). Drafts for the four required d
 **Due 5:00 PM PST.** Submit all four:
 
 - [ ] Project description (section 1)
-- [ ] Pitch deck (section 2: outline and speaker notes)
+- [ ] Pitch deck: https://iffyverse.vercel.app/deck/iffyverse-pitch-deck.pdf (section 2)
 - [ ] Demo video (section 3: 90-second script and shot list)
 - [ ] Public X or LinkedIn post tagging IFM, **required for prize eligibility** (section 4)
 
@@ -56,12 +56,22 @@ Simulations live inside **universes**, collections that group related what-ifs a
 
 **Team:** [names and roles]
 **Repo:** [link: currently private; make public or share access if required]
+**Live app:** https://iffyverse.vercel.app
+**Pitch deck:** https://iffyverse.vercel.app/deck/iffyverse-pitch-deck.pdf
 **Demo video:** https://iffyverse.vercel.app/video/iffyverse-hackathon-demo.mp4
 **Post:** [link to X or LinkedIn post]
 
 ---
 
 ## 2. Pitch deck: outline and speaker notes
+
+**The finished deck (7 slides):**
+
+- PDF: https://iffyverse.vercel.app/deck/iffyverse-pitch-deck.pdf
+- Web page: https://iffyverse.vercel.app/deck/index.html
+- In this repo: [deck/iffyverse-pitch-deck.pdf](deck/iffyverse-pitch-deck.pdf)
+
+The outline and speaker notes it was built from:
 
 Aim for 7 slides and about 3 minutes. Put the demo video on slide 4 so it plays even if the live demo fails.
 

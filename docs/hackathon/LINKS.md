@@ -7,11 +7,13 @@ Everything to paste into the IFM PAN 2 World Model Build Day submission form.
 | Live app | https://iffyverse.vercel.app |
 | Demo video (2:40, 1080p) | https://iffyverse.vercel.app/video/iffyverse-hackathon-demo.mp4 |
 | 30-second promo cut | https://iffyverse.vercel.app/video/iffyverse-promo-30s.mp4 |
-| Pitch deck | https://claude.ai/artifact/HtRf7mJ9fa8fRwFE7aJvuR (private until shared from its Share menu) |
+| Pitch deck (PDF, 7 slides) | https://iffyverse.vercel.app/deck/iffyverse-pitch-deck.pdf |
+| Pitch deck (web page) | https://iffyverse.vercel.app/deck/ |
 | Repo | https://github.com/Saurabhkaran11/iffyverse (private: make public or add the judges if the form needs it) |
 | Project description | [SUBMISSION.md](SUBMISSION.md), section 1 |
 | Event page | https://luma.com/3gtnhmf6 |
 
+The deck is also in this repo: [deck/iffyverse-pitch-deck.pdf](deck/iffyverse-pitch-deck.pdf).
 The video files are also in this repo: [demo/iffyverse-hackathon-demo.mp4](demo/iffyverse-hackathon-demo.mp4)
 and [demo/iffyverse-promo-30s.mp4](demo/iffyverse-promo-30s.mp4). What the footage is: [demo/README.md](demo/README.md).
 

@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>iffyverse pitch deck</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&display=swap">
+<style>:root {
+  --ink: #1A1033;
+  --paper: #FAF8FF;
+  --violet: #7C3AED;
+  --violet-soft: #C4B5FD;
+  --body: #4B4560;
+  --body-dark: #D9D2F0;
+  --line: #E4DDF7;
+  --card: #FFFFFF;
+}
+
+section {
+  padding: 128px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Geist', Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+section.dark { background: var(--ink); color: var(--paper); }
+section.accent { background: var(--violet); color: var(--paper); }
+
+.eyebrow { font-family: 'Geist Mono', 'Courier New', monospace; font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--violet); margin: 0 0 24px; font-weight: 500; }
+section.dark .eyebrow { color: var(--violet-soft); }
+section.accent .eyebrow { color: var(--paper); }
+
+h1 { font-size: 120px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+h2 { font-size: 72px; line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 56px; }
+h3 { font-size: 32px; line-height: 1.2; font-weight: 700; margin: 0 0 12px; }
+p { font-size: 32px; line-height: 1.4; margin: 0; color: var(--body); }
+section.dark p { color: var(--body-dark); }
+section.accent p { color: #F3EEFF; }
+.lede { font-size: 44px; line-height: 1.3; color: var(--body); font-weight: 400; }
+section.dark .lede { color: var(--body-dark); }
+.mark { color: var(--violet); }
+section.dark .mark { color: var(--violet-soft); }
+.small { font-size: 24px; line-height: 1.4; }
+
+/* cover */
+.cover { justify-content: space-between; }
+.cover h1 .mark { color: var(--violet-soft); }
+.cover .tag { font-size: 44px; line-height: 1.3; color: var(--body-dark); max-width: 1200px; margin-top: 40px; }
+.cover .foot { display: flex; justify-content: space-between; align-items: flex-end; }
+.cover .foot p { font-size: 24px; color: var(--body-dark); }
+.cover .foot .brand { font-family: 'Geist Mono', 'Courier New', monospace; color: var(--violet-soft); }
+
+/* cards */
+.cards { display: flex; gap: 32px; }
+.card { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 40px; }
+.card .num { font-family: 'Geist Mono', 'Courier New', monospace; font-size: 24px; color: var(--violet); margin: 0 0 20px; font-weight: 600; }
+.card .q { font-size: 32px; line-height: 1.35; color: var(--ink); font-weight: 600; }
+.card p { font-size: 24px; }
+section.dark .card { background: #261A47; border-color: #3A2C66; }
+section.dark .card h3 { color: var(--paper); }
+section.dark .card .num { color: var(--violet-soft); }
+
+/* flow */
+.flow { display: flex; align-items: stretch; gap: 0; }
+.step { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 32px 28px; }
+.step .num { font-family: 'Geist Mono', 'Courier New', monospace; font-size: 24px; color: var(--violet); margin: 0 0 16px; font-weight: 600; }
+.step h3 { font-size: 32px; }
+.step p { font-size: 24px; }
+.step.hl { background: var(--violet); border-color: var(--violet); }
+.step.hl h3 { color: var(--paper); }
+.step.hl p, .step.hl .num { color: #F3EEFF; }
+.arrow { width: 56px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--violet); font-weight: 700; }
+
+/* demo */
+.demo-grid { display: flex; gap: 56px; flex: 1; }
+.video { flex: 1.4; border: 3px dashed #5B4A8C; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px; }
+.video p { text-align: center; color: var(--body-dark); }
+.video .big { font-size: 44px; color: var(--paper); font-weight: 700; margin-bottom: 16px; }
+.beats { flex: 1; display: flex; flex-direction: column; gap: 28px; justify-content: center; }
+.beat { display: flex; gap: 24px; align-items: baseline; }
+.beat .num { font-family: 'Geist Mono', 'Courier New', monospace; font-size: 24px; color: var(--violet-soft); font-weight: 600; width: 48px; }
+.beat p { font-size: 32px; color: var(--paper); }
+
+/* stack */
+.stack { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+.stack .card h3 { font-size: 32px; }
+.mono { font-family: 'Geist Mono', 'Courier New', monospace; font-size: 24px; color: var(--violet); }
+
+/* next */
+.next-list { display: flex; flex-direction: column; gap: 0; }
+.next-row { display: flex; gap: 40px; padding: 28px 0; border-top: 2px solid #9B6BF0; align-items: baseline; }
+.next-row:last-child { border-bottom: 2px solid #9B6BF0; }
+.next-row h3 { width: 520px; color: var(--paper); margin: 0; }
+.next-row p { flex: 1; color: #F3EEFF; }
+.cta { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; }
+.cta .big { font-size: 44px; font-weight: 700; color: var(--paper); }
+.cta p { color: #F3EEFF; }
+
+/* motion */
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.rise { animation: rise 600ms cubic-bezier(.2,.7,.2,1) both; }
+.d1 { animation-delay: 120ms; }
+.d2 { animation-delay: 240ms; }
+.d3 { animation-delay: 360ms; }
+.d4 { animation-delay: 480ms; }
+.d5 { animation-delay: 600ms; }
+
+@page{size:1920px 1080px;margin:0}
+html,body{margin:0;background:#0d0820}
+*{box-sizing:border-box}
+section{width:1920px;height:1080px;overflow:hidden;position:relative;page-break-after:always;break-after:page;margin:0 auto}
+section aside{display:none}
+.rise,[class*="rise"]{opacity:1!important;animation:none!important;transform:none!important}
+@media screen{body{zoom:calc(100vw / 1920px)} section{margin-bottom:24px}}
+@media print{html,body{background:none} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body><section id="cover" class="dark cover" data-transition="fade">
+<div>
+<p class="eyebrow rise">IFM PAN 2 World Model Build Day · SF · Dec 13</p>
+<h1 class="rise d1">iffyverse:<br><span class="mark">watch your what-ifs.</span></h1>
+<p class="tag rise d2">Take a photo. Ask “what if…”. PAN 2 shows you what happens next.</p>
+</div>
+<div class="foot">
+<p>iffyverse.vercel.app</p>
+<p class="brand">Built on FastPAN2 · Reactor · Claude</p>
+</div>
+<aside>We built iffyverse: you take a photo of a real scene, ask “what if”, and IFM’s PAN 2 world model shows you what happens next as a 5 to 20 second video. Then you share it with a community built around those simulations.</aside>
+</section>
+<section id="problem" data-transition="fade">
+<p class="eyebrow">The problem</p>
+<h2>We think in what-ifs. AI can describe them, but it can’t <span class="mark">show your world.</span></h2>
+<div class="cards">
+<div class="card rise d1"><p class="num">01 · TEXT MODELS</p><p class="q">They describe the answer in words.</p><p>You still can’t see it happen.</p></div>
+<div class="card rise d2"><p class="num">02 · VIDEO GENERATORS</p><p class="q">They show <i>something</i>, but invent the scene.</p><p>Not your desk, your street, your field.</p></div>
+<div class="card rise d3"><p class="num">03 · WORLD MODELS</p><p class="q">Start from a real frame and follow physics.</p><p>That’s PAN 2, and that’s what a what-if needs.</p></div>
+</div>
+<aside>Everyone reasons with what-if questions: what if the shelf tips, what if the wind picks up, what if the ball goes left. Text models describe, video models invent. Neither starts from the scene in front of you and follows physics. That’s exactly what a world model is for.</aside>
+</section>
+<section id="how" data-transition="fade">
+<p class="eyebrow">How it works</p>
+<h2>From one photo to a simulated future in five steps.</h2>
+<div class="flow">
+<div class="step rise d1"><p class="num">01</p><h3>Photo</h3><p>Upload a real scene. It becomes the exact first frame.</p></div>
+<div class="arrow">→</div>
+<div class="step rise d2"><p class="num">02</p><h3>What if…</h3><p>Ask a question and pick 5 to 20 seconds.</p></div>
+<div class="arrow">→</div>
+<div class="step hl rise d3"><p class="num">03</p><h3>Claude plans</h3><p>Writes PAN 2’s structured caption: subjects, timed events, camera.</p></div>
+<div class="arrow">→</div>
+<div class="step hl rise d4"><p class="num">04</p><h3>FastPAN2</h3><p>Simulates it on Reactor from the photo as starting frame.</p></div>
+<div class="arrow">→</div>
+<div class="step rise d5"><p class="num">05</p><h3>Share</h3><p>Video plus event timeline, to the feed or X in one click.</p></div>
+</div>
+<p class="small" style="margin-top:48px">No Claude key? FastPAN2’s own rewriter writes the caption from the photo, and the app shows the caption it really used.</p>
+<aside>Claude looks at the photo and the question and writes the structured caption PAN 2 is trained on: subjects, lighting, perspective, and a timed list of events with camera moves. Our code checks that caption for format and timing before sending it raw. FastPAN2 on Reactor then simulates it, with your photo as the exact first frame. The result comes back with the caption PAN 2 actually used, so you can see the plan next to the video.</aside>
+</section>
+<section id="demo" class="dark" data-transition="fade">
+<p class="eyebrow">Live demo · iffyverse.vercel.app</p>
+<h2>Watch one what-if, end to end.</h2>
+<div class="demo-grid">
+<div class="video">
+<p class="big">[Demo video goes here]</p>
+<p>Drop your 90-second recording onto this box, or go live at iffyverse.vercel.app</p>
+</div>
+<div class="beats">
+<div class="beat rise d1"><p class="num">01</p><p>Upload a photo of a real scene</p></div>
+<div class="beat rise d2"><p class="num">02</p><p>Ask “what if…”</p></div>
+<div class="beat rise d3"><p class="num">03</p><p>Read the simulation plan</p></div>
+<div class="beat rise d4"><p class="num">04</p><p>Watch PAN 2’s video</p></div>
+<div class="beat rise d5"><p class="num">05</p><p>Share it to the feed or X</p></div>
+</div>
+</div>
+<aside>Play the recorded video first so the demo works even if the Wi-Fi doesn’t. Narrate one simulation: upload, ask, open the plan to show the timed events PAN 2 was given, play the video, share it. If there’s time, do one live on the site.</aside>
+</section>
+<section id="impact" data-transition="fade">
+<p class="eyebrow">Why it matters</p>
+<h2>See it before it happens.</h2>
+<div class="cards">
+<div class="card rise d1"><p class="num">LEARNING</p><h3>Physics you can watch</h3><p>“What if the ramp were steeper?” Cause and effect, made visible in class.</p></div>
+<div class="card rise d2"><p class="num">SAFETY &amp; PLANNING</p><h3>Preview a hazard</h3><p>“What if this stack of boxes gets bumped?” Spot the risk first.</p></div>
+<div class="card rise d3"><p class="num">CREATORS</p><h3>Storyboard from one photo</h3><p>Turn a single reference shot into a moving scene to share.</p></div>
+<div class="card rise d4"><p class="num">ROBOTICS</p><h3>Rehearse an action</h3><p>A quick visual check of a move in a real place, before trying it.</p></div>
+</div>
+<p class="lede" style="margin-top:auto">Anywhere someone asks “what would happen if…” about a real place, iffyverse lets them <span class="mark">see the answer.</span></p>
+<aside>Four groups we built this for. Students and teachers, who can finally watch cause and effect. Anyone planning for safety, who can preview a hazard before it happens. Creators, who can storyboard from one photo. And robotics teams, who get a quick visual sanity check of an action in a real environment.</aside>
+</section>
+<section id="stack" data-transition="fade">
+<p class="eyebrow">Under the hood</p>
+<h2>A real product, not a notebook.</h2>
+<div class="stack">
+<div class="card rise d1"><p class="mono">reactor/fast-pan2</p><h3>PAN 2 on Reactor</h3><p>Photo as starting_frame, poll, download, read result.json.</p></div>
+<div class="card rise d1"><p class="mono">claude-opus-5-5</p><h3>Structured captions</h3><p>Claude drafts; code enforces PAN 2’s seven-key format and timing.</p></div>
+<div class="card rise d2"><p class="mono">safety</p><h3>Guardrails and limits</h3><p>Moderation states, hourly caps, owner-only access.</p></div>
+<div class="card rise d2"><p class="mono">next.js · postgres</p><h3>Full-stack app</h3><p>Accounts, feed, marketplace, workspace, installable on phones.</p></div>
+<div class="card rise d3"><p class="mono">vercel · neon · blob</p><h3>Live in production</h3><p>Videos stored and streamed; database migrations on deploy.</p></div>
+<div class="card rise d3"><p class="mono">pan-worker/</p><h3>Self-host option</h3><p>Run FastPAN2 on your own GPU with IFM’s guardrail.</p></div>
+</div>
+<aside>It’s a real product: accounts, sharing, limits and moderation, deployed live. The PAN 2 call follows Reactor’s FastPAN2 API exactly. Claude uses structured outputs to draft the caption, and our code enforces PAN 2’s exact format, so every request is valid. We also ship a worker to run FastPAN2 on your own GPU.</aside>
+</section>
+<section id="next" class="accent">
+<p class="eyebrow">What’s next</p>
+<h2>From one what-if to a tree of futures.</h2>
+<div class="next-list">
+<div class="next-row rise d1"><h3>Branching what-ifs</h3><p>Continue from each clip’s last frame to explore chains of outcomes.</p></div>
+<div class="next-row rise d2"><h3>Side-by-side</h3><p>Compare two choices from the same photo: left or right, now or later.</p></div>
+<div class="next-row rise d3"><h3>Classroom packs</h3><p>Ready-made physics what-ifs for teachers.</p></div>
+<div class="next-row rise d4"><h3>API for robotics teams</h3><p>Rehearse an action in simulation before the robot moves.</p></div>
+</div>
+<div class="cta">
+<p class="big">Try it: iffyverse.vercel.app</p>
+<p>Follow [@handle] · [post link and views]</p>
+</div>
+<aside>Next, we’ll chain simulations from each clip’s last frame, which FastPAN2 already returns, so you can explore a tree of outcomes. Then side-by-side comparisons, classroom packs, and an API for robotics teams. Try it live at iffyverse.vercel.app. Thank you!</aside>
+</section>
+</body></html>

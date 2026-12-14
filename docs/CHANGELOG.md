@@ -1,5 +1,14 @@
 # Implementation changelog
 
+## Multi-scene videos and capability matrix (Dec 13 2026)
+
+- **Multi-scene video**: in the Simulator, open "Make it a multi-scene video" and write what happens next, one scene per line (up to 5 follow-ups). Scenes run one after another by themselves; each starts from the last frame PAN 2 returned for the scene before, so continuity is real. Every scene reserves one simulation from the user's quota through the same `/api/simulations` route, so the spending caps apply unchanged.
+- **Sequence player**: any chain of two or more finished clips gets "Play all N scenes", which plays the original clips back to back with a scene list. No re-encoding; a single-file export is not built yet.
+- The queue runs in the browser tab. Closing the tab stops later scenes from starting (already-started scenes still finish); "What next?" can continue the chain later.
+- Multi-scene is only offered when the PAN 2 backend returns last frames (Reactor). The self-hosted worker does not, so the option is hidden there.
+- `docs/CAPABILITY_MATRIX.md`: what the available models can and cannot do, and which parts of the "AI Creative Universe" brief are implemented, planned or unsupported.
+- Fixed wrong counts on Studio universe cards (simulations, stories, cover), Work project cards (tasks, members) and "Creators to follow" (post counts, follow and block filters). Correlated subqueries compared against the wrong `id` column.
+
 ## Spending caps and light theme (Dec 13 2026)
 
 - Spending caps: per-user hourly and rolling-24h limits plus a site-wide daily cap for PAN 2 simulations and Claude creations (`src/lib/quota.ts`, table `ai_usage`, migration 0005). Requests are reserved before the provider call; outages are refunded. Studio shows simulations left; the admin page shows 24h usage. Test: `node scripts/quota.mjs` (local only).

@@ -8,7 +8,7 @@ import { aiEnabled } from "@/lib/ai";
 import { deleteCreation, deleteUniverse } from "@/app/actions/studio";
 import { Generator } from "@/components/generator";
 import { Simulator } from "@/components/simulator";
-import { pan2Enabled } from "@/lib/pan2";
+import { pan2Backend, pan2Enabled } from "@/lib/pan2";
 import { refreshSimulation, toClient } from "@/lib/simulations";
 import { Markdown } from "@/components/markdown";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -57,7 +57,7 @@ export default async function UniversePage({ params }: PageProps<"/studio/[id]">
         </div>
       </div>
 
-      <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} quotaLeft={(await quotaStatus(user.id, "simulation")).left} />
+      <Simulator universeId={universe.id} initial={sims.map(toClient)} pan2Connected={pan2Enabled()} canChain={pan2Backend() === "reactor"} quotaLeft={(await quotaStatus(user.id, "simulation")).left} />
 
       <div>
         <h2 className="mb-3 text-xl font-semibold tracking-tight text-white">Story writer</h2>

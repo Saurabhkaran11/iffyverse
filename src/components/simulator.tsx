@@ -67,11 +67,14 @@ export function Simulator({
   universeId,
   initial,
   pan2Connected,
+  canChain,
   quotaLeft,
 }: {
   universeId: string;
   initial: ClientSimulation[];
   pan2Connected: boolean;
+  /** True when the PAN 2 backend returns each clip's last frame, which follow-up scenes start from. */
+  canChain: boolean;
   /** Simulations this user can still start right now (hourly, daily and site-wide caps combined). */
   quotaLeft: number;
 }) {
@@ -86,6 +89,12 @@ export function Simulator({
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Follow-up scenes: each starts from the last frame of the one before, as soon as that one finishes.
+  const [scenesText, setScenesText] = useState("");
+  const [queue, setQueue] = useState<SceneQueue | null>(null);
+  const advancing = useRef(false);
+  const [sequence, setSequence] = useState<ClientSimulation[] | null>(null);
+  const followUps = canChain ? parseScenes(scenesText) : [];
 
   // Poll unfinished PAN 2 jobs.
   const pending = sims.filter((s) => s.status === "queued" || s.status === "rendering").map((s) => s.id);
@@ -103,8 +112,8 @@ export function Simulator({
     return () => clearInterval(t);
   }, [pendingKey]);
 
-  /** "What next?": continue a finished simulation from its last frame. Returns an error message or null. */
-  async function continueFrom(parentId: string, next: string, secs: number): Promise<string | null> {
+  /** Starts a clip from the last frame of a finished one. */
+  async function startContinuation(parentId: string, next: string, secs: number): Promise<{ id?: string; error?: string }> {
     const fd = new FormData();
     fd.set("universeId", universeId);
     fd.set("whatIf", next);
@@ -113,15 +122,43 @@ export function Simulator({
     try {
       const res = await fetch("/api/simulations", { method: "POST", body: fd });
       const data = await res.json();
-      if (!res.ok) return data.error ?? "Simulation failed.";
+      if (!res.ok) return { error: data.error ?? "Simulation failed." };
       setSims((list) => [data as ClientSimulation, ...list]);
       setLeft((n) => Math.max(0, n - 1));
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return null;
+      return { id: (data as ClientSimulation).id };
     } catch {
-      return "Network error. Please try again.";
+      return { error: "Network error. Please try again." };
     }
   }
+
+  /** "What next?": continue a finished simulation from its last frame. Returns an error message or null. */
+  async function continueFrom(parentId: string, next: string, secs: number): Promise<string | null> {
+    const r = await startContinuation(parentId, next, secs);
+    if (!r.error) window.scrollTo({ top: 0, behavior: "smooth" });
+    return r.error ?? null;
+  }
+
+  // Advance the scene queue when the clip it is waiting on finishes.
+  const headStatus = queue ? sims.find((x) => x.id === queue.afterId)?.status : undefined;
+  useEffect(() => {
+    if (!queue || queue.error || !headStatus || advancing.current) return;
+    if (headStatus === "queued" || headStatus === "rendering") return;
+    advancing.current = true;
+    (async () => {
+      const done = queue.total - queue.scenes.length;
+      if (headStatus !== "done") {
+        setQueue({ ...queue, error: `Scene ${done} didn't finish, so the remaining ${queue.scenes.length} weren't started.` });
+      } else {
+        const [next, ...rest] = queue.scenes;
+        const r = await startContinuation(queue.afterId, next, queue.seconds);
+        if (r.error || !r.id) setQueue({ ...queue, error: `Scene ${done + 1} couldn't start: ${r.error ?? "unknown error"}` });
+        else setQueue(rest.length ? { ...queue, afterId: r.id, scenes: rest } : null);
+      }
+      advancing.current = false;
+    })();
+    // startContinuation only uses stable setters and universeId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headStatus, queue]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -139,6 +176,8 @@ export function Simulator({
       if (!res.ok) throw new Error(data.error ?? "Simulation failed.");
       setSims((list) => [data as ClientSimulation, ...list]);
       setLeft((n) => Math.max(0, n - 1));
+      if (followUps.length) setQueue({ afterId: (data as ClientSimulation).id, scenes: followUps, seconds, total: followUps.length + 1 });
+      setScenesText("");
       setWhatIf("");
       setPreview(null);
       setFrame(null);
@@ -251,8 +290,28 @@ export function Simulator({
                 ))}
               </div>
             </div>
+            {canChain && <details className="group rounded-[var(--radius-control)] border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-zinc-200 [&::-webkit-details-marker]:hidden">
+                <span>Make it a multi-scene video {followUps.length > 0 && <span className="text-brand-300">· {followUps.length + 1} scenes</span>}</span>
+                <span className="text-zinc-500 transition group-open:rotate-180" aria-hidden>⌄</span>
+              </summary>
+              <label htmlFor="scenes" className="mt-3 block text-xs text-zinc-400">
+                What happens after that? One scene per line (up to {MAX_FOLLOW_UPS}). Each scene starts from the last frame of the one before and uses one simulation.
+              </label>
+              <textarea
+                id="scenes"
+                value={scenesText}
+                onChange={(e) => setScenesText(e.target.value)}
+                rows={3}
+                className="input mt-2 bg-zinc-950/50"
+                placeholder={"the ball bounces off the wall\nit rolls under the sofa and stops"}
+              />
+              {followUps.length + 1 > left && left > 0 && (
+                <p className="mt-2 text-xs text-amber-300">You have {left} simulation{left === 1 ? "" : "s"} left, so only the first {left} scene{left === 1 ? "" : "s"} can run right now.</p>
+              )}
+            </details>}
             <div>
-              <label htmlFor="seconds" className="label">Length: {seconds} seconds</label>
+              <label htmlFor="seconds" className="label">Length: {seconds} seconds{followUps.length > 0 ? " per scene" : ""}</label>
               <input id="seconds" type="range" min={5} max={20} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-brand-500" />
               <p className="mt-1 text-xs text-zinc-500">Tip: one or two actions for 5–8 seconds; a sequence of events for 15–20.</p>
             </div>
@@ -284,12 +343,32 @@ export function Simulator({
         </div>
       </form>
 
+      {queue && (
+        <div className={cn("card flex flex-wrap items-center gap-3 text-sm", queue.error ? "border-amber-400/40" : "border-brand-500/40")} role="status">
+          {!queue.error && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-brand-400/30 border-t-brand-400" aria-hidden />}
+          <p className="min-w-0 flex-1 text-zinc-200">
+            {queue.error ?? (
+              <>
+                <b className="text-white">Scene {queue.total - queue.scenes.length} of {queue.total} is simulating.</b> Scene {queue.total - queue.scenes.length + 1} starts by itself when it finishes. Keep this tab open.
+              </>
+            )}
+          </p>
+          <button type="button" className="btn-ghost text-xs" onClick={() => setQueue(null)}>
+            {queue.error ? "Dismiss" : "Cancel remaining scenes"}
+          </button>
+        </div>
+      )}
+
+      {sequence && <SequencePlayer clips={sequence} onClose={() => setSequence(null)} />}
+
       {sims.map((s) => (
         <SimulationCard
           key={s.id}
           sim={s}
           universeId={universeId}
           parentWhatIf={s.parentId ? sims.find((p) => p.id === s.parentId)?.whatIf : undefined}
+          chain={chainFor(s, sims)}
+          onPlaySequence={setSequence}
           onContinue={continueFrom}
           onRemoved={() => setSims((l) => l.filter((x) => x.id !== s.id))}
         />
@@ -298,16 +377,98 @@ export function Simulator({
   );
 }
 
+const MAX_FOLLOW_UPS = 5;
+type SceneQueue = { afterId: string; scenes: string[]; seconds: number; total: number; error?: string };
+
+/** One scene per line; ignores blanks and lines too short or long for the API. */
+function parseScenes(text: string) {
+  return text
+    .split("\n")
+    .map((l) => l.trim().replace(/^[-•\d.)\s]+/, ""))
+    .filter((l) => l.length >= 3 && l.length <= 500)
+    .slice(0, MAX_FOLLOW_UPS);
+}
+
+/** The finished clips from the first scene up to this one, when this one ends a chain of two or more. */
+function chainFor(sim: ClientSimulation, all: ClientSimulation[]): ClientSimulation[] | null {
+  if (!sim.videoUrl || !sim.parentId || all.some((x) => x.parentId === sim.id)) return null;
+  const chain = [sim];
+  for (let cur = sim; cur.parentId; ) {
+    const parent = all.find((x) => x.id === cur.parentId);
+    if (!parent?.videoUrl) break;
+    chain.unshift(parent);
+    cur = parent;
+  }
+  return chain.length > 1 ? chain : null;
+}
+
+/** Plays chained clips back to back as one film. Nothing is re-encoded: each clip is the original file. */
+function SequencePlayer({ clips, onClose }: { clips: ClientSimulation[]; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const d = dialog.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const clip = clips[i];
+  const total = clips.reduce((n, c) => n + c.seconds, 0);
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+      aria-label="Full sequence"
+      className="m-auto w-[min(56rem,calc(100vw-2rem))] bg-transparent p-0 text-zinc-100 backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+    >
+      <div className="card space-y-3 bg-zinc-900 p-3 md:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="eyebrow">Full sequence · {clips.length} scenes · {total}s</p>
+          <button type="button" className="btn-ghost min-h-8 px-2 text-xs" onClick={() => dialog.current?.close()}>Close</button>
+        </div>
+        <div className="media aspect-video">
+          <video
+            key={clip.id}
+            src={clip.videoUrl!}
+            poster={clip.imageUrl}
+            autoPlay
+            controls
+            playsInline
+            onEnded={() => setI((n) => (n + 1 < clips.length ? n + 1 : n))}
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <p className="text-sm text-zinc-200" aria-live="polite">
+          <b className="text-white">Scene {i + 1} of {clips.length}:</b> what if {clip.whatIf}
+        </p>
+        <ol className="flex gap-2 overflow-x-auto pb-1">
+          {clips.map((c, n) => (
+            <li key={c.id} className="shrink-0">
+              <button type="button" onClick={() => setI(n)} aria-current={n === i ? "step" : undefined} className={cn(n === i ? "chip-active" : "chip", "max-w-56 text-xs")}>
+                <span className="truncate">{n + 1}. {c.whatIf}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </dialog>
+  );
+}
+
 function SimulationCard({
   sim,
   universeId,
   parentWhatIf,
+  chain,
+  onPlaySequence,
   onContinue,
   onRemoved,
 }: {
   sim: ClientSimulation;
   universeId: string;
   parentWhatIf?: string;
+  /** Set when this clip ends a chain of two or more finished clips. */
+  chain: ClientSimulation[] | null;
+  onPlaySequence: (clips: ClientSimulation[]) => void;
   onContinue: (parentId: string, whatIf: string, seconds: number) => Promise<string | null>;
   onRemoved: () => void;
 }) {
@@ -419,6 +580,11 @@ function SimulationCard({
               <a className="btn-secondary text-xs" href={sim.videoUrl} download>
                 Download video
               </a>
+            )}
+            {chain && (
+              <button className="btn-secondary text-xs" onClick={() => onPlaySequence(chain)}>
+                ▶ Play all {chain.length} scenes
+              </button>
             )}
             {sim.lastFrameUrl && (
               <button className="btn-primary text-xs" aria-expanded={nextOpen} onClick={() => setNextOpen((v) => !v)}>
